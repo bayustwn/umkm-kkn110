@@ -1,6 +1,12 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { newsApi } from '@/api/newsApi';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '@/utils/getErrorMessage';
+
+function invalidateNewsData(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ['news'] });
+  queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+}
 
 export function useNews() {
   return useQuery({
@@ -14,6 +20,7 @@ export function useNewsById(id: string | undefined) {
     queryKey: ['news', id],
     queryFn: () => newsApi.getById(id!),
     enabled: !!id,
+    retry: false,
   });
 }
 
@@ -22,6 +29,7 @@ export function useOtherNews(id: string | undefined) {
     queryKey: ['news', 'other', id],
     queryFn: () => newsApi.getOther(id!),
     enabled: !!id,
+    retry: false,
   });
 }
 
@@ -31,11 +39,11 @@ export function useCreateNews() {
   return useMutation({
     mutationFn: (formData: FormData) => newsApi.create(formData),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['news'] });
+      invalidateNewsData(queryClient);
       toast.success('Berita berhasil ditambahkan!');
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal menambahkan berita');
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Gagal menambahkan berita'));
     },
   });
 }
@@ -47,11 +55,11 @@ export function useUpdateNews() {
     mutationFn: ({ id, formData }: { id: string; formData: FormData }) =>
       newsApi.update(id, formData),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['news'] });
+      invalidateNewsData(queryClient);
       toast.success('Berita berhasil diperbarui!');
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal memperbarui berita');
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Gagal memperbarui berita'));
     },
   });
 }
@@ -62,11 +70,11 @@ export function useDeleteNews() {
   return useMutation({
     mutationFn: (id: string) => newsApi.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['news'] });
+      invalidateNewsData(queryClient);
       toast.success('Berita berhasil dihapus');
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal menghapus berita');
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Gagal menghapus berita'));
     },
   });
 }

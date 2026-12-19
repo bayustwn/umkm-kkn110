@@ -5,12 +5,12 @@ import { useNews } from '@/hooks/useNews';
 import NewsCard from '@/components/ui/NewsCard';
 import DateFilterModal from '@/components/ui/DateFilterModal';
 import { FeaturedNewsSkeleton, NewsGridSkeleton } from '@/components/skeletons';
-import { formatDate } from '@/utils/formatDate';
+import { formatDate, toLocalDateKey } from '@/utils/formatDate';
 import type { News } from '@/types';
 
 export default function NewsPage() {
   const { goToNewsDetail } = useNavigation();
-  const { data: news = [], isLoading } = useNews();
+  const { data: news = [], isLoading, isError } = useNews();
 
   const [page, setPage] = useState(1);
   const perPage = 6;
@@ -22,15 +22,20 @@ export default function NewsPage() {
   const dateEndRef = useRef<HTMLInputElement>(null);
   const [filterActive, setFilterActive] = useState(false);
 
-  const filteredByDate = news.filter((item) => {
-    if (!dateStart || !dateEnd) return false;
-    const date = new Date(item.created_at).toISOString().slice(0, 10);
-    return date >= dateStart && date <= dateEnd;
-  });
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredByDate =
+    filterActive && dateStart && dateEnd
+      ? news.filter((item) => {
+          const date = toLocalDateKey(item.created_at);
+          return date >= dateStart && date <= dateEnd;
+        })
+      : news;
 
-  const filteredNews = news.filter((item) =>
-    item.title.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filteredNews = normalizedSearch
+    ? filteredByDate.filter((item) => item.title.toLowerCase().includes(normalizedSearch))
+    : filteredByDate;
+
+  const isFiltering = filterActive || normalizedSearch.length > 0;
 
   const renderNewsList = (items: News[]) => (
     <div className="w-full gap-5 mt-10 grid grid-cols-1 md:grid-cols-2">
@@ -52,11 +57,17 @@ export default function NewsPage() {
     </div>
   );
 
-  const currentSection = filterActive
-    ? { title: 'Hasil Filter Tanggal', items: filteredByDate }
-    : search
-      ? { title: 'Hasil Pencarian', items: filteredNews }
-      : null;
+  const currentSection = isFiltering
+    ? {
+        title:
+          filterActive && normalizedSearch
+            ? 'Hasil Pencarian & Filter Tanggal'
+            : filterActive
+              ? 'Hasil Filter Tanggal'
+              : 'Hasil Pencarian',
+        items: filteredNews,
+      }
+    : null;
 
   return (
     <div className="py-10 px-5 md:px-0 md:py-[3%] md:px-[6%]">
@@ -91,8 +102,13 @@ export default function NewsPage() {
         </div>
       </div>
 
-      {!search &&
-        !filterActive &&
+      {isError && (
+        <p className="mt-8 text-sm text-red-600">
+          Gagal memuat berita. Silakan muat ulang halaman.
+        </p>
+      )}
+
+      {!isFiltering &&
         (isLoading ? (
           <FeaturedNewsSkeleton />
         ) : (
@@ -107,11 +123,15 @@ export default function NewsPage() {
                       onClick={() => goToNewsDetail(news[i].id)}
                       className="relative cursor-pointer h-90 md:h-full text-left"
                     >
-                      <img
-                        className="rounded-lg w-full h-full object-cover"
-                        src={news[i].image}
-                        alt={news[i].title}
-                      />
+                      {news[i].image ? (
+                        <img
+                          className="rounded-lg w-full h-full object-cover"
+                          src={news[i].image}
+                          alt={news[i].title}
+                        />
+                      ) : (
+                        <div className="rounded-lg w-full h-full bg-gray-200" />
+                      )}
                       <div className="absolute bottom-0 left-0 w-full h-full rounded-lg bg-gradient-to-t from-black/80 to-transparent" />
                       <div className="absolute bottom-0 left-0 text-white p-4 md:p-5 flex flex-col">
                         <p className="text-white/70 text-sm md:text-md">

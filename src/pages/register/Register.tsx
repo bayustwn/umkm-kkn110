@@ -12,9 +12,13 @@ import { useCategories, useUmkmPreview } from '@/hooks/useUmkm';
 import { umkmApi } from '@/api/umkmApi';
 import { WA_ADMIN_NUMBER, UMKM_FORM_STEPS } from '@/constants';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { buildUmkmCreateFormData } from '@/utils/umkmForm';
+import { formatRupiah } from '@/utils/formatRupiah';
+import { useQueryClient } from '@tanstack/react-query';
 
 export default function Register() {
   const { goToUmkmDetail, goToUmkm } = useNavigation();
+  const queryClient = useQueryClient();
   const { data: kategori = [] } = useCategories();
   const { data: umkmPreview = [] } = useUmkmPreview();
   const { step, next, prev, isFirst, isLast } = useMultiStep(3);
@@ -22,6 +26,7 @@ export default function Register() {
   const [isLoading, setIsLoading] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [umkmName, setUmkmName] = useState('');
+  const [waUrl, setWaUrl] = useState('');
   const [umkmData, setUmkmData] = useState({
     foto: null as File | null,
     nama: '',
@@ -49,46 +54,41 @@ export default function Register() {
   const removeProduk = (idx: number) =>
     setUmkmData((prev) => ({ ...prev, produk: prev.produk.filter((_, i) => i !== idx) }));
 
-  const canNext = () => {
-    if (step === 1)
-      return (
-        umkmData.foto && umkmData.nama && umkmData.telp && umkmData.deskripsi && umkmData.kategori
+  const canNext = (): boolean => {
+    if (step === 1) {
+      return Boolean(
+        umkmData.foto &&
+          umkmData.nama.trim() &&
+          umkmData.telp.trim() &&
+          umkmData.deskripsi.trim() &&
+          umkmData.kategori,
       );
-    if (step === 2) return umkmData.alamat;
-    if (step === 3) return umkmData.produk.every((p) => p.nama && p.harga);
+    }
+    if (step === 2) return Boolean(umkmData.alamat.trim());
+    if (step === 3) {
+      return (
+        umkmData.produk.length > 0 &&
+        umkmData.produk.every((p) => p.nama.trim() && p.harga.trim())
+      );
+    }
     return false;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canNext() || isLoading) return;
     setIsLoading(true);
 
-    const formData = new FormData();
-    formData.append('image', umkmData.foto!);
-    formData.append('name', umkmData.nama);
-    formData.append('address', umkmData.alamat);
-    formData.append('phone', umkmData.telp);
-    formData.append('description', umkmData.deskripsi);
-    formData.append('status', 'pending');
-    formData.append('categoryId', umkmData.kategori);
-    formData.append('latitude', umkmData.latitude.toString());
-    formData.append('longitude', umkmData.longitude.toString());
-
     try {
+      const formData = buildUmkmCreateFormData(umkmData);
       const umkm = await umkmApi.register(formData);
-      for (const produk of umkmData.produk) {
-        const produkForm = new FormData();
-        produkForm.append('umkmId', umkm.id);
-        produkForm.append('name', produk.nama);
-        produkForm.append('price', produk.harga);
-        if (produk.deskripsi) produkForm.append('description', produk.deskripsi);
-        if (produk.foto) produkForm.append('image', produk.foto);
-        await umkmApi.registerProduct(produkForm);
-      }
+
+      queryClient.invalidateQueries({ queryKey: ['umkm'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+
       toast.success('Registrasi UMKM berhasil!');
-      const nomor = WA_ADMIN_NUMBER;
-      const pesan = `Permisi saya dari umkm ${umkm.name} telah melakukan regisrasi online. id saya ${umkm.id} mohon untuk ditinjau. Saya tunggu kabarnya, terima kasih`;
-      window.open(`https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`, '_blank');
+      const pesan = `Permisi saya dari umkm ${umkm.name} telah melakukan registrasi online. id saya ${umkm.id} mohon untuk ditinjau. Saya tunggu kabarnya, terima kasih`;
+      setWaUrl(`https://wa.me/${WA_ADMIN_NUMBER}?text=${encodeURIComponent(pesan)}`);
       setUmkmName(umkm.name);
       setShowSuccessModal(true);
     } catch (err: unknown) {
@@ -102,25 +102,38 @@ export default function Register() {
     <div className="py-10 px-5 md:px-0 md:py-[3%] md:px-[6%]">
       <LoadingOverlay isLoading={isLoading} message="Memproses Pendaftaran UMKM..." />
       {showSuccessModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Registrasi berhasil"
+        >
           <div className="bg-white rounded-lg flex flex-col items-center px-8 py-10 shadow-lg max-w-[90vw]">
-            <img
-              src="/icons/hooray.svg"
-              alt="Success"
-              className="w-16 h-16 mb-4"
-              onError={(e) => (e.currentTarget.style.display = 'none')}
-            />
+            <div className="text-5xl mb-4" aria-hidden="true">
+              🎉
+            </div>
             <span className="text-xl font-bold text-primary mb-2">Hooray!</span>
             <span className="text-lg font-semibold text-gray-700 text-center mb-6">
               Sukses mendaftarkan UMKM <span className="text-primary">{umkmName}</span>, UMKM sedang
               ditinjau mohon dicek secara berkala.
             </span>
-            <button
-              className="mt-2 px-8 py-2 rounded-full bg-primary text-white font-semibold text-lg hover:bg-primary/90 transition"
-              onClick={() => goToUmkm()}
-            >
-              Lihat UMKM
-            </button>
+            <div className="flex flex-col md:flex-row gap-3">
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-6 py-2 rounded-full bg-green-600 text-white font-semibold text-base md:text-lg hover:bg-green-700 transition text-center"
+              >
+                Hubungi Admin via WhatsApp
+              </a>
+              <button
+                type="button"
+                className="px-8 py-2 rounded-full bg-primary text-white font-semibold text-base md:text-lg hover:bg-primary/90 transition"
+                onClick={() => goToUmkm()}
+              >
+                Lihat UMKM
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -149,6 +162,7 @@ export default function Register() {
                       className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full mt-1"
                       value={umkmData.nama}
                       onChange={(e) => setUmkmData((d) => ({ ...d, nama: e.target.value }))}
+                      maxLength={100}
                       required
                     />
                     <p className="mt-2 text-sm">Contoh. Bakso Urat Mantap</p>
@@ -166,6 +180,7 @@ export default function Register() {
                         const value = e.target.value.replace(/[^0-9]/g, '');
                         setUmkmData((d) => ({ ...d, telp: value }));
                       }}
+                      maxLength={20}
                       required
                     />
                     <p className="mt-2 text-sm">Contoh. 085156203867</p>
@@ -177,6 +192,7 @@ export default function Register() {
                       className="textarea textarea-bordered w-full mt-1 h-40 border outline-none focus:border-primary rounded-md p-4 resize-none"
                       value={umkmData.deskripsi}
                       onChange={(e) => setUmkmData((d) => ({ ...d, deskripsi: e.target.value }))}
+                      maxLength={191}
                       required
                     />
                   </label>
@@ -207,6 +223,7 @@ export default function Register() {
                       className="border px-4 py-2 rounded-md focus:border-primary mt-1"
                       value={umkmData.alamat}
                       onChange={(e) => setUmkmData((d) => ({ ...d, alamat: e.target.value }))}
+                      maxLength={191}
                       required
                     />
                     <p>Contoh. Jl Bibis Tama No. 10</p>
@@ -243,6 +260,7 @@ export default function Register() {
                           className="input outline-none font-semibold text-2xl w-full"
                           value={p.nama}
                           onChange={(e) => handleProdukChange(idx, 'nama', e.target.value)}
+                          maxLength={100}
                           required
                         />
                         <input
@@ -251,6 +269,7 @@ export default function Register() {
                           className="input outline-none w-full mb-5"
                           value={p.deskripsi}
                           onChange={(e) => handleProdukChange(idx, 'deskripsi', e.target.value)}
+                          maxLength={191}
                         />
                         <div className="flex items-center w-full">
                           <span className="mr-2 font-semibold text-gray-600">Rp</span>
@@ -260,6 +279,8 @@ export default function Register() {
                             className="input outline-none w-full"
                             value={p.harga}
                             onChange={(e) => handleProdukChange(idx, 'harga', e.target.value)}
+                            min={1}
+                            step="0.01"
                             required
                           />
                         </div>
@@ -307,10 +328,10 @@ export default function Register() {
                 {isLast && (
                   <button
                     type="submit"
-                    disabled={!canNext()}
+                    disabled={!canNext() || isLoading}
                     className="px-10 py-2 rounded-full bg-primary cursor-pointer text-white disabled:bg-primary/70"
                   >
-                    Daftar
+                    {isLoading ? 'Memproses...' : 'Daftar'}
                   </button>
                 )}
               </div>
@@ -319,14 +340,18 @@ export default function Register() {
           <div className="hidden md:block md:w-[30%]">
             <h1 className="font-bold text-2xl">UMKM Terdaftar</h1>
             <div className="mt-5 grid grid-cols-1 gap-5">
-              {umkmPreview.slice(0, 2).map((umkm, index) => (
-                <div key={index} className="flex flex-col gap-2 mb-3 md:mb-0 bg-white rounded-md">
+              {umkmPreview.slice(0, 2).map((umkm) => (
+                <div key={umkm.id} className="flex flex-col gap-2 mb-3 md:mb-0 bg-white rounded-md">
                   <div className="relative">
-                    <img
-                      src={umkm.image}
-                      alt="manukan"
-                      className="w-full h-60 object-cover rounded-md"
-                    />
+                    {umkm.image ? (
+                      <img
+                        src={umkm.image}
+                        alt={umkm.name}
+                        className="w-full h-60 object-cover rounded-md"
+                      />
+                    ) : (
+                      <div className="w-full h-60 rounded-md bg-gray-100" />
+                    )}
                     <div className="absolute top-3 left-3 justify-center bg-primary w-fit px-4 text-white border border-primary text-sm py-1 rounded-full">
                       <p>{umkm.category}</p>
                     </div>
@@ -346,10 +371,15 @@ export default function Register() {
                     </div>
                     <div className="mt-5 flex flex-row items-center justify-between">
                       <div className="flex flex-col items-start">
-                        <p className="text-sm">Mulai dari</p>
-                        <p className="text-lg font-bold">Rp {umkm.lowestPrice}</p>
+                        <p className="text-sm">{umkm.lowestPrice !== null ? 'Mulai dari' : 'Harga'}</p>
+                        <p className="text-lg font-bold">
+                          {umkm.lowestPrice !== null
+                            ? formatRupiah(umkm.lowestPrice)
+                            : 'Belum ada produk'}
+                        </p>
                       </div>
                       <button
+                        type="button"
                         onClick={() => goToUmkmDetail(umkm.id)}
                         className="cursor-pointer hover:bg-primary/80 transition-all flex px-5 py-1 font-normal text-white rounded-full justify-center bg-primary items-center w-fit"
                       >
@@ -362,6 +392,7 @@ export default function Register() {
             </div>
             <div className="w-fit flex flex-row w-full mt-5 justify-center">
               <button
+                type="button"
                 onClick={goToUmkm}
                 className="border cursor-pointer hover:scale-105 transition-all py-2 px-5 rounded-full"
               >

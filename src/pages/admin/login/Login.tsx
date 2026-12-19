@@ -12,7 +12,7 @@ export default function Login() {
     e.preventDefault();
     login.mutate(formData, {
       onSuccess: () => {
-        setTimeout(() => navigate('/admin/dashboard'), 1000);
+        navigate('/admin/dashboard', { replace: true });
       },
     });
   };
@@ -40,6 +40,8 @@ export default function Login() {
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 className="w-full px-4 py-3 border border-gray-300 rounded-full focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
                 placeholder="Masukkan username"
+                autoComplete="username"
+                required
                 disabled={login.isPending}
               />
             </div>
@@ -54,6 +56,8 @@ export default function Login() {
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 className="w-full px-4 py-3 border border-gray-300 rounded-full focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
                 placeholder="Masukkan password"
+                autoComplete="current-password"
+                required
                 disabled={login.isPending}
               />
             </div>

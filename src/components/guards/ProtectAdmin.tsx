@@ -1,37 +1,35 @@
 import { useEffect } from 'react';
-import Cookies from 'js-cookie';
 import { useNavigate } from 'react-router-dom';
-import { jwtDecode } from 'jwt-decode';
 import toast from 'react-hot-toast';
+import { getToken, isTokenExpired, isTokenValid, removeToken } from '@/utils/auth';
 
 interface ProtectAdminProps {
   children: React.ReactNode;
 }
 
-interface JwtPayload {
-  exp?: number;
-  [key: string]: unknown;
-}
-
 export default function ProtectAdmin({ children }: ProtectAdminProps) {
   const navigate = useNavigate();
+  const token = getToken();
+  const valid = isTokenValid(token);
+  const expired = isTokenExpired(token);
+
   useEffect(() => {
-    const token = Cookies.get('token');
-    if (!token) {
-      navigate('/admin/login', { replace: true });
-      return;
-    }
-    try {
-      const decoded = jwtDecode<JwtPayload>(token);
-      if (decoded.exp && decoded.exp * 1000 < Date.now()) {
-        Cookies.remove('token');
+    if (!valid) {
+      if (token) removeToken();
+      if (expired) {
         toast.error('Sesi login telah berakhir, silakan login kembali.');
-        navigate('/admin/login', { replace: true });
       }
-    } catch {
-      Cookies.remove('token');
       navigate('/admin/login', { replace: true });
     }
-  }, [navigate]);
+  }, [valid, token, expired, navigate]);
+
+  if (!valid) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <p className="text-gray-500">Mengalihkan ke halaman login...</p>
+      </div>
+    );
+  }
+
   return <>{children}</>;
 }

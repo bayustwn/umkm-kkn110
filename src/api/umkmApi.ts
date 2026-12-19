@@ -1,5 +1,6 @@
+import axios from 'axios';
 import apiClient from './client';
-import type { Umkm, UmkmListItem, AdminUmkmItem, Category } from '@/types';
+import type { Umkm, UmkmListItem, AdminUmkmItem, Category, UmkmProduct } from '@/types';
 
 export const umkmApi = {
   getAll: async (): Promise<UmkmListItem[]> => {
@@ -14,6 +15,11 @@ export const umkmApi = {
 
   getById: async (id: string): Promise<Umkm> => {
     const res = await apiClient.get(`/umkm/${id}`);
+    return res.data.data;
+  },
+
+  getByIdAdmin: async (id: string): Promise<Umkm> => {
+    const res = await apiClient.get(`/umkm/admin/${id}`);
     return res.data.data;
   },
 
@@ -34,6 +40,13 @@ export const umkmApi = {
     return res.data.data;
   },
 
+  createAdmin: async (formData: FormData): Promise<Umkm> => {
+    const res = await apiClient.post('/umkm', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data.data;
+  },
+
   update: async (id: string, formData: FormData): Promise<Umkm> => {
     const res = await apiClient.patch(`/umkm/${id}`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
@@ -49,16 +62,27 @@ export const umkmApi = {
     await apiClient.patch(`/umkm/approve/${id}`);
   },
 
-  registerProduct: async (formData: FormData): Promise<void> => {
-    await apiClient.post('/umkm/product', formData, {
+  registerProduct: async (formData: FormData): Promise<UmkmProduct> => {
+    const res = await apiClient.post('/umkm/product', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+    return res.data.data;
   },
 
   updateProduct: async (id: string, formData: FormData): Promise<void> => {
     await apiClient.patch(`/umkm/product/${id}`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+  },
+
+  deleteProduct: async (id: string): Promise<void> => {
+    try {
+      await apiClient.delete(`/umkm/product/${id}`);
+    } catch (err) {
+      // Anggap sukses jika produk sudah terhapus (mis. retry setelah submit gagal sebagian).
+      if (axios.isAxiosError(err) && err.response?.status === 404) return;
+      throw err;
+    }
   },
 
   createCategory: async (name: string): Promise<Category> => {

@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
+
 interface ConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
   title: string;
-  message: string;
+  message: ReactNode;
   confirmText?: string;
   cancelText?: string;
   isLoading?: boolean;
@@ -47,7 +49,12 @@ export default function ConfirmModal({
   const style = variantStyles[variant];
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center">
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div className="relative bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
         <div className="text-center">
@@ -64,18 +71,18 @@ export default function ConfirmModal({
             </svg>
           </div>
           <h3 className="text-lg font-semibold text-gray-900 mb-2">{title}</h3>
-          <div
-            className="text-sm text-gray-600 mb-6"
-            dangerouslySetInnerHTML={{ __html: message }}
-          />
+          <div className="text-sm text-gray-600 mb-6">{message}</div>
           <div className="flex gap-2 justify-center">
             <button
+              type="button"
               onClick={onClose}
-              className="cursor-pointer px-4 py-2 text-sm font-medium text-primary bg-primary/10 border border-primary rounded-full hover:bg-gray-200 transition-colors"
+              disabled={isLoading}
+              className="cursor-pointer px-4 py-2 text-sm font-medium text-primary bg-primary/10 border border-primary rounded-full hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {cancelText}
             </button>
             <button
+              type="button"
               onClick={onConfirm}
               disabled={isLoading}
               className={`cursor-pointer px-4 py-2 text-sm font-medium text-white rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${style.buttonBg}`}

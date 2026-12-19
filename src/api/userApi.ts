@@ -1,6 +1,6 @@
 import apiClient from './client';
 import type { UserInfo, UpdateProfileInput } from '@/types';
-import Cookies from 'js-cookie';
+import { removeToken } from '@/utils/auth';
 
 export const userApi = {
   login: async (
@@ -22,6 +22,6 @@ export const userApi = {
   },
 
   logout: (): void => {
-    Cookies.remove('token');
+    removeToken();
   },
 };

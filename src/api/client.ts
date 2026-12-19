@@ -1,14 +1,20 @@
 import axios from 'axios';
-import Cookies from 'js-cookie';
+import { getToken, removeToken } from '@/utils/auth';
+
+const baseURL = import.meta.env.VITE_BASE_URL || (import.meta.env.DEV ? 'http://localhost:3000' : '');
+
+if (!import.meta.env.VITE_BASE_URL && !import.meta.env.DEV) {
+  console.error('VITE_BASE_URL belum diatur. Request API akan dikirim ke origin yang sama.');
+}
 
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_BASE_URL || 'http://localhost:3000',
+  baseURL: baseURL || undefined,
 });
 
 // Automatically attach auth token to requests
 apiClient.interceptors.request.use(
   (config) => {
-    const token = Cookies.get('token');
+    const token = getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -21,9 +27,18 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      Cookies.remove('token');
-      window.location.href = '/admin/login';
+    const status = error.response?.status;
+    const url: string = error.config?.url ?? '';
+    const isLoginRequest = url.includes('/user/login');
+    const hasAuthHeader = Boolean(error.config?.headers?.Authorization);
+    const isAdminPath = window.location.pathname.startsWith('/admin');
+
+    // Hanya tangani sesi admin; jangan redirect halaman publik karena 401 acak.
+    if (status === 401 && !isLoginRequest && (hasAuthHeader || isAdminPath)) {
+      removeToken();
+      if (window.location.pathname !== '/admin/login') {
+        window.location.replace('/admin/login');
+      }
     }
     return Promise.reject(error);
   },

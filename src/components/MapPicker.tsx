@@ -1,20 +1,47 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
-// Fix untuk icon Leaflet di React
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+  iconRetinaUrl: markerIcon2x,
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
 });
+
+type MapStyle = 'cartodb' | 'osm' | 'satellite';
 
 interface MapPickerProps {
   onLocationSelect: (lat: number, lng: number) => void;
   initialLat?: number;
   initialLng?: number;
-  mapStyle?: 'cartodb' | 'osm' | 'satellite';
+  mapStyle?: MapStyle;
+}
+
+function createTileLayer(style: MapStyle): L.TileLayer {
+  switch (style) {
+    case 'satellite':
+      return L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: '© Esri',
+          maxZoom: 19,
+        },
+      );
+    case 'osm':
+      return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 19,
+      });
+    case 'cartodb':
+    default:
+      return L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap contributors, © CartoDB',
+        subdomains: 'abcd',
+        maxZoom: 19,
+      });
+  }
 }
 
 export default function MapPicker({
@@ -26,122 +53,80 @@ export default function MapPicker({
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const onLocationSelectRef = useRef(onLocationSelect);
+  const initialCoordsRef = useRef({ lat: initialLat, lng: initialLng });
   const [coordinates, setCoordinates] = useState({ lat: initialLat, lng: initialLng });
-  const [currentMapStyle, setCurrentMapStyle] = useState(mapStyle);
+  const [currentMapStyle, setCurrentMapStyle] = useState<MapStyle>(mapStyle);
 
-  // Update currentMapStyle jika mapStyle prop berubah
+  useEffect(() => {
+    onLocationSelectRef.current = onLocationSelect;
+  }, [onLocationSelect]);
+
   useEffect(() => {
     setCurrentMapStyle(mapStyle);
   }, [mapStyle]);
 
+  // Sinkronkan marker ketika koordinat awal berubah (mis. data edit selesai dimuat).
   useEffect(() => {
-    if (!mapRef.current || mapInstanceRef.current) return;
+    const map = mapInstanceRef.current;
+    const marker = markerRef.current;
+    if (!map || !marker) return;
+    if (!Number.isFinite(initialLat) || !Number.isFinite(initialLng)) return;
 
-    // Inisialisasi map
-    const map = L.map(mapRef.current).setView([initialLat, initialLng], 17);
+    const current = marker.getLatLng();
+    if (
+      Math.abs(current.lat - initialLat) < 1e-9 &&
+      Math.abs(current.lng - initialLng) < 1e-9
+    ) {
+      return;
+    }
+
+    marker.setLatLng([initialLat, initialLng]);
+    map.setView([initialLat, initialLng]);
+    setCoordinates({ lat: initialLat, lng: initialLng });
+  }, [initialLat, initialLng]);
+
+  // Inisialisasi map sekali saat komponen mount
+  useEffect(() => {
+    const container = mapRef.current;
+    if (!container || mapInstanceRef.current) return;
+
+    const { lat, lng } = initialCoordsRef.current;
+    const map = L.map(container).setView([lat, lng], 17);
     mapInstanceRef.current = map;
 
-    // Pilih tile layer berdasarkan currentMapStyle
-    let tileLayer: L.TileLayer;
-
-    switch (currentMapStyle) {
-      case 'satellite':
-        tileLayer = L.tileLayer(
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-          {
-            attribution: '© Esri',
-            maxZoom: 19,
-          },
-        );
-        break;
-      case 'osm':
-        tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap contributors',
-          maxZoom: 19,
-        });
-        break;
-      case 'cartodb':
-      default:
-        tileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-          attribution: '© OpenStreetMap contributors, © CartoDB',
-          subdomains: 'abcd',
-          maxZoom: 19,
-        });
-        break;
-    }
-
-    tileLayer.addTo(map);
-
-    // Tambahkan marker awal
-    const marker = L.marker([initialLat, initialLng]).addTo(map);
+    const marker = L.marker([lat, lng]).addTo(map);
     markerRef.current = marker;
 
-    // Event listener untuk klik pada map
     map.on('click', (e) => {
-      const { lat, lng } = e.latlng;
-      setCoordinates({ lat, lng });
-
-      // Update marker position tanpa mengubah zoom
-      if (markerRef.current) {
-        markerRef.current.setLatLng([lat, lng]);
-      }
-
-      // Callback ke parent component
-      onLocationSelect(lat, lng);
+      const nextLat = e.latlng.lat;
+      const nextLng = e.latlng.lng;
+      setCoordinates({ lat: nextLat, lng: nextLng });
+      markerRef.current?.setLatLng([nextLat, nextLng]);
+      onLocationSelectRef.current(nextLat, nextLng);
     });
 
-    // Cleanup
     return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
+      map.remove();
+      mapInstanceRef.current = null;
+      markerRef.current = null;
+      tileLayerRef.current = null;
     };
-  }, [initialLat, initialLng, onLocationSelect, currentMapStyle]);
+  }, []);
 
-  // Effect untuk mengupdate map style (hanya saat user mengubah style)
+  // Ganti tile layer ketika pilihan style berubah
   useEffect(() => {
-    if (mapInstanceRef.current && currentMapStyle !== mapStyle) {
-      // Remove existing tile layers
-      mapInstanceRef.current.eachLayer((layer) => {
-        if (layer instanceof L.TileLayer) {
-          mapInstanceRef.current!.removeLayer(layer);
-        }
-      });
+    const map = mapInstanceRef.current;
+    if (!map) return;
 
-      // Add new tile layer berdasarkan currentMapStyle
-      let tileLayer: L.TileLayer;
-      switch (currentMapStyle) {
-        case 'satellite':
-          tileLayer = L.tileLayer(
-            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-            {
-              attribution: '© Esri',
-              maxZoom: 19,
-            },
-          );
-          break;
-        case 'osm':
-          tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors',
-            maxZoom: 19,
-          });
-          break;
-        case 'cartodb':
-        default:
-          tileLayer = L.tileLayer(
-            'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-            {
-              attribution: '© OpenStreetMap contributors, © CartoDB',
-              subdomains: 'abcd',
-              maxZoom: 19,
-            },
-          );
-          break;
-      }
-      tileLayer.addTo(mapInstanceRef.current);
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
     }
-  }, [currentMapStyle, mapStyle]);
+    const layer = createTileLayer(currentMapStyle);
+    layer.addTo(map);
+    tileLayerRef.current = layer;
+  }, [currentMapStyle]);
 
   return (
     <div className="w-full">

@@ -1,18 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userApi } from '@/api/userApi';
 import type { UpdateProfileInput } from '@/types';
-import Cookies from 'js-cookie';
 import toast from 'react-hot-toast';
+import { saveToken } from '@/utils/auth';
+import { getErrorMessage } from '@/utils/getErrorMessage';
 
 export function useLogin() {
   return useMutation({
     mutationFn: ({ username, password }: { username: string; password: string }) =>
       userApi.login(username, password),
     onSuccess: (data) => {
-      Cookies.set('token', data.token);
+      saveToken(data.token);
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Login gagal');
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Login gagal'));
     },
   });
 }
@@ -33,8 +34,8 @@ export function useUpdateProfile() {
       queryClient.invalidateQueries({ queryKey: ['user'] });
       toast.success(data.message || 'Profil berhasil diperbarui!');
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal memperbarui profil');
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Gagal memperbarui profil'));
     },
   });
 }
@@ -45,6 +46,6 @@ export function useLogout() {
   return () => {
     userApi.logout();
     queryClient.clear();
-    window.location.href = '/admin/login';
+    window.location.replace('/admin/login');
   };
 }

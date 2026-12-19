@@ -9,7 +9,7 @@ import ImageUpload from '@/components/ui/ImageUpload';
 export default function EditNews() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { data: news, isLoading: loadingNews } = useNewsById(id);
+  const { data: news, isLoading: loadingNews, isError } = useNewsById(id);
   const updateNews = useUpdateNews();
 
   const [formData, setFormData] = useState({ image: null as File | null, title: '', content: '' });
@@ -19,7 +19,7 @@ export default function EditNews() {
   useEffect(() => {
     if (news) {
       setFormData({ image: null, title: news.title, content: news.content });
-      setCurrentImage(news.image);
+      setCurrentImage(news.image ?? '');
     }
   }, [news]);
 
@@ -49,6 +49,24 @@ export default function EditNews() {
 
   if (loadingNews) return <FullPageLoader message="Memuat data berita..." />;
 
+  if (isError || !news) {
+    return (
+      <div className="py-15 md:px-10 md:py-[2%]">
+        <div className="flex flex-col items-start gap-4">
+          <h1 className="text-2xl font-bold text-gray-800">Berita tidak ditemukan</h1>
+          <p className="text-gray-600">Data berita tidak tersedia atau telah dihapus.</p>
+          <button
+            type="button"
+            onClick={() => navigate('/admin/berita')}
+            className="px-6 py-2 bg-primary text-white rounded-full hover:bg-primary/90 transition-colors"
+          >
+            Kembali ke Kelola Berita
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="py-15 md:px-10 md:py-[2%]">
       <LoadingOverlay isLoading={updateNews.isPending} message="Memperbarui Berita..." />
@@ -76,6 +94,7 @@ export default function EditNews() {
               onChange={(e) => setFormData((d) => ({ ...d, title: e.target.value }))}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
               placeholder="Masukkan judul berita"
+              maxLength={200}
             />
           </div>
           <div>
@@ -86,6 +105,7 @@ export default function EditNews() {
               onChange={(e) => setFormData((d) => ({ ...d, content: e.target.value }))}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all resize-none overflow-hidden"
               placeholder="Masukkan konten berita..."
+              maxLength={20000}
             />
           </div>
           <div className="flex gap-2 pt-2">

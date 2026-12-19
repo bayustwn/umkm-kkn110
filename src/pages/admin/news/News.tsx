@@ -5,7 +5,7 @@ import { useNews, useDeleteNews } from '@/hooks/useNews';
 import { NewsGridSkeleton } from '@/components/skeletons';
 import DateFilterModal from '@/components/ui/DateFilterModal';
 import ConfirmModal from '@/components/ui/ConfirmModal';
-import { formatDate } from '@/utils/formatDate';
+import { formatDate, toLocalDateKey } from '@/utils/formatDate';
 import type { News } from '@/types';
 
 export default function AdminNewsPage() {
@@ -25,15 +25,20 @@ export default function AdminNewsPage() {
   const [filterActive, setFilterActive] = useState(false);
   const [newsToDelete, setNewsToDelete] = useState<News | null>(null);
 
-  const filteredByDate = news.filter((item) => {
-    if (!dateStart || !dateEnd) return false;
-    const date = new Date(item.created_at).toISOString().slice(0, 10);
-    return date >= dateStart && date <= dateEnd;
-  });
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredByDate =
+    filterActive && dateStart && dateEnd
+      ? news.filter((item) => {
+          const date = toLocalDateKey(item.created_at);
+          return date >= dateStart && date <= dateEnd;
+        })
+      : news;
 
-  const filteredNews = news.filter((item) =>
-    item.title.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filteredNews = normalizedSearch
+    ? filteredByDate.filter((item) => item.title.toLowerCase().includes(normalizedSearch))
+    : filteredByDate;
+
+  const isFiltering = filterActive || normalizedSearch.length > 0;
 
   const handleDelete = () => {
     if (!newsToDelete) return;
@@ -44,11 +49,15 @@ export default function AdminNewsPage() {
 
   const renderNewsCard = (item: News) => (
     <div key={item.id} className="w-full flex flex-row gap-5 items-center min-w-0">
-      <img
-        src={item.image}
-        className="h-40 rounded-md w-32 md:w-60 object-cover flex-shrink-0"
-        alt={item.title}
-      />
+      {item.image ? (
+        <img
+          src={item.image}
+          className="h-40 rounded-md w-32 md:w-60 object-cover flex-shrink-0"
+          alt={item.title}
+        />
+      ) : (
+        <div className="h-40 rounded-md w-32 md:w-60 bg-gray-100 flex-shrink-0" />
+      )}
       <div className="flex flex-col gap-2 min-w-0 flex-1">
         <p className="text-sm">{formatDate(item.created_at)}</p>
         <h1 className="font-bold text-md md:text-lg line-clamp-1 break-words w-full">
@@ -89,11 +98,7 @@ export default function AdminNewsPage() {
     </div>
   );
 
-  const currentItems = filterActive
-    ? filteredByDate
-    : search
-      ? filteredNews
-      : news.slice(0, page * perPage);
+  const currentItems = isFiltering ? filteredNews : news.slice(0, page * perPage);
 
   return (
     <div className="md:py-[2%] md:px-[2%]">
@@ -162,7 +167,7 @@ export default function AdminNewsPage() {
         {isLoading ? <NewsGridSkeleton /> : renderNewsGrid(currentItems)}
       </div>
 
-      {!filterActive && !search && news.length > page * perPage && (
+      {!isFiltering && news.length > page * perPage && (
         <div className="w-fit flex flex-row w-full mt-8 justify-center">
           <button
             className="border cursor-pointer hover:scale-105 transition-all py-2 px-5 rounded-full"
@@ -194,7 +199,12 @@ export default function AdminNewsPage() {
         onClose={() => setNewsToDelete(null)}
         onConfirm={handleDelete}
         title="Konfirmasi Hapus Berita"
-        message={`Apakah Anda yakin ingin menghapus berita <span class="font-semibold">"${newsToDelete?.title}"</span>?`}
+        message={
+          <p>
+            Apakah Anda yakin ingin menghapus berita{' '}
+            <span className="font-semibold">&quot;{newsToDelete?.title}&quot;</span>?
+          </p>
+        }
         confirmText="Hapus"
         isLoading={deleteNews.isPending}
         variant="danger"

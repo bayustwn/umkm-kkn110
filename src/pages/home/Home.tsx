@@ -44,7 +44,7 @@ const UmkmSectionSkeleton = () => (
 
 export default function Home() {
   const { goToUmkm, goToNews, goToNewsDetail, goToRegister, goToUmkmDetail } = useNavigation();
-  const { data, isLoading } = useDashboard();
+  const { data, isLoading, isError } = useDashboard();
   const targetRef = useRef<HTMLDivElement>(null);
 
   const scrollUMKM = () => {
@@ -56,16 +56,18 @@ export default function Home() {
   const umkmItems: UmkmDashboardItem[] = data?.umkm?.items ?? [];
 
   return (
-    <div className="relative h-screen">
-      <img
-        src="/images/manukan.jpg"
-        alt="background"
-        className="absolute inset-0 w-full h-full object-cover"
-      />
-      <div className="absolute inset-0 bg-gradient-to-r from-black to-transparent" />
-      <div className="relative z-10 px-5 md:px-0 py-10 md:py-[3%] md:px-[6%] text-white h-full">
+    <div className="relative min-h-screen">
+      <div className="absolute inset-x-0 top-0 h-screen">
+        <img
+          src="/images/manukan.jpg"
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-black to-transparent" />
+      </div>
+      <div className="relative z-10 px-5 md:px-0 py-10 md:py-[3%] md:px-[6%] text-white">
         <Navbar />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 items-center h-full">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 items-center min-h-[calc(100vh-5rem)]">
           <div className="flex flex-col gap-4">
             <h1 className="font-bold text-3xl md:text-5xl">
               Temukan UMKM Terbaik di Manukan Wetan.
@@ -83,7 +85,7 @@ export default function Home() {
             </button>
             <div className="grid grid-cols-2 gap-2 h-full mt-6 md:mt-10">
               <div className="flex flex-row items-center gap-2">
-                <h1 className="font-bold text-2xl md:text-4xl">{data?.umkm?.total || 0}+</h1>
+                <h1 className="font-bold text-2xl md:text-4xl">{data?.umkm?.total ?? 0}+</h1>
                 <div className="flex flex-col">
                   <h1 className="font-bold text-lg md:text-2xl">UMKM</h1>
                   <p className="text-xs md:text-sm">Terdaftar</p>
@@ -92,6 +94,12 @@ export default function Home() {
             </div>
           </div>
         </div>
+
+        {isError && (
+          <p className="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            Gagal memuat data terbaru. Silakan muat ulang halaman.
+          </p>
+        )}
 
         {isLoading ? (
           <NewsSkeleton />
@@ -104,11 +112,15 @@ export default function Home() {
                   onClick={() => goToNewsDetail(featuredNews.id)}
                   className="w-full md:w-[55%] relative cursor-pointer mb-5 md:mb-0 text-left"
                 >
-                  <img
-                    src={featuredNews.image}
-                    className="h-90 md:h-130 rounded-md w-full object-cover"
-                    alt={featuredNews.title}
-                  />
+                  {featuredNews.image ? (
+                    <img
+                      src={featuredNews.image}
+                      className="h-90 md:h-130 rounded-md w-full object-cover"
+                      alt={featuredNews.title}
+                    />
+                  ) : (
+                    <div className="h-90 md:h-130 rounded-md w-full bg-gray-200" />
+                  )}
                   <div className="absolute bottom-0 left-0 w-full h-full rounded-lg bg-gradient-to-t from-black/90 to-transparent" />
                   <div className="text-white flex flex-col gap-2 absolute bottom-0 left-0 p-5 md:p-8 z-10 w-full overflow-hidden">
                     <p className="text-white/80 text-sm">{formatDate(featuredNews.created_at)}</p>
@@ -161,7 +173,7 @@ export default function Home() {
                     description={umkm.description}
                     image={umkm.image}
                     address={umkm.address}
-                    category={umkm.category.name}
+                    category={umkm.category?.name ?? ''}
                     lowestPrice={umkm.lowestPrice}
                     productCount={umkm._count.product}
                     onNavigate={goToUmkmDetail}

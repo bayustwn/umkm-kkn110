@@ -8,12 +8,14 @@ import { CategorySkeleton, UmkmCardSkeleton } from '@/components/skeletons';
 export default function UmkmPage() {
   const [showModal, setShowModal] = useState(false);
   const { goToUmkmDetail } = useNavigation();
-  const { data: umkm = [], isLoading: umkmLoading } = useUmkm();
-  const { data: category = [], isLoading: catLoading } = useCategories();
+  const { data: umkm = [], isLoading: umkmLoading, isError: umkmError } = useUmkm();
+  const { data: category = [], isLoading: catLoading, isError: catError } = useCategories();
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [search, setSearch] = useState('');
 
   const isLoading = umkmLoading || catLoading;
+  const isError = umkmError || catError;
+  const normalizedSearch = search.trim().toLowerCase();
 
   const handleCategoryChange = (cat: string) => {
     setSelectedCategories((prev) =>
@@ -25,8 +27,9 @@ export default function UmkmPage() {
     const matchCategory =
       selectedCategories.length === 0 || selectedCategories.includes(item.category);
     const matchSearch =
-      item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.description.toLowerCase().includes(search.toLowerCase());
+      !normalizedSearch ||
+      item.name.toLowerCase().includes(normalizedSearch) ||
+      item.description.toLowerCase().includes(normalizedSearch);
     return matchCategory && matchSearch;
   });
 
@@ -97,6 +100,11 @@ export default function UmkmPage() {
 
         <div className="w-full md:w-[80%]">
           <h1 className="font-bold text-3xl">UMKM Manukan Wetan</h1>
+          {isError && (
+            <p className="mt-4 text-sm text-red-600">
+              Gagal memuat data UMKM. Silakan muat ulang halaman.
+            </p>
+          )}
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
               {Array.from({ length: 8 }).map((_, i) => (

@@ -12,6 +12,7 @@ import {
 } from '@/hooks/useUmkm';
 import { CategorySkeleton, UmkmCardSkeleton } from '@/components/skeletons';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import { formatRupiah } from '@/utils/formatRupiah';
 import type { AdminUmkmItem, Category } from '@/types';
 
 export default function UmkmAdmin() {
@@ -41,13 +42,15 @@ export default function UmkmAdmin() {
     );
   };
 
+  const normalizedSearch = search.trim().toLowerCase();
   const filteredUMKM = umkm.filter((item) => {
     const matchCategory =
       selectedCategories.length === 0 || selectedCategories.includes(item.category);
     const matchStatus = selectedStatus === 'all' || item.status === selectedStatus;
     const matchSearch =
-      item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.id.toLowerCase().includes(search.toLowerCase());
+      !normalizedSearch ||
+      item.name.toLowerCase().includes(normalizedSearch) ||
+      item.id.toLowerCase().includes(normalizedSearch);
     return matchCategory && matchStatus && matchSearch;
   });
 
@@ -123,7 +126,13 @@ export default function UmkmAdmin() {
   const renderUmkmCard = (item: AdminUmkmItem) => (
     <div key={item.id} className="mt-5 flex w-full flex-col gap-2 mb-3 md:mb-0 bg-white rounded-md">
       <div className="relative">
-        <img src={item.image} alt={item.name} className="w-full h-60 object-cover rounded-md" />
+        {item.image ? (
+          <img src={item.image} alt={item.name} className="w-full h-60 object-cover rounded-md" />
+        ) : (
+          <div className="w-full h-60 rounded-md bg-gray-100 flex items-center justify-center text-gray-400 text-sm">
+            Belum ada foto
+          </div>
+        )}
         <div className="absolute top-3 left-3 justify-center bg-primary w-fit px-4 text-white border border-primary text-sm py-1 rounded-full">
           <p>{item.category}</p>
         </div>
@@ -161,8 +170,10 @@ export default function UmkmAdmin() {
         </div>
         <div className="mt-5 flex flex-row items-center justify-between">
           <div className="flex flex-col items-start">
-            <p className="text-sm">Mulai dari</p>
-            <p className="text-lg font-bold">Rp {item.lowestPrice}</p>
+            <p className="text-sm">{item.lowestPrice !== null ? 'Mulai dari' : 'Harga'}</p>
+            <p className="text-lg font-bold">
+              {item.lowestPrice !== null ? formatRupiah(item.lowestPrice) : 'Belum ada produk'}
+            </p>
           </div>
           <div className="flex gap-2 mt-2">
             <button
@@ -186,7 +197,11 @@ export default function UmkmAdmin() {
               </button>
             )}
             <button
-              onClick={() => goToUmkmDetail(item.id)}
+              onClick={() =>
+                item.status === 'active'
+                  ? goToUmkmDetail(item.id)
+                  : navigate(`/admin/umkm/edit/${item.id}`)
+              }
               className="text-sm font-medium text-primary hover:text-primary/80 transition-colors cursor-pointer"
             >
               Lihat →
@@ -297,7 +312,17 @@ export default function UmkmAdmin() {
           deleteUmkm.mutate(umkmToDelete.id, { onSettled: () => setUmkmToDelete(null) });
         }}
         title="Konfirmasi Hapus UMKM"
-        message={`Apakah Anda yakin ingin menghapus UMKM <span class="font-semibold">"${umkmToDelete?.name}"</span>?<br/><span class="text-red-600 text-xs">Semua produk, foto UMKM, dan foto produk yang terkait juga akan dihapus.</span>`}
+        message={
+          <>
+            <p>
+              Apakah Anda yakin ingin menghapus UMKM{' '}
+              <span className="font-semibold">&quot;{umkmToDelete?.name}&quot;</span>?
+            </p>
+            <p className="text-red-600 text-xs mt-1">
+              Semua produk, foto UMKM, dan foto produk yang terkait juga akan dihapus.
+            </p>
+          </>
+        }
         confirmText="Hapus"
         isLoading={deleteUmkm.isPending}
         variant="danger"
@@ -311,7 +336,12 @@ export default function UmkmAdmin() {
           approveUmkm.mutate(umkmToApprove.id, { onSettled: () => setUmkmToApprove(null) });
         }}
         title="Konfirmasi Setujui UMKM"
-        message={`Apakah Anda yakin ingin menyetujui UMKM <span class="font-semibold">"${umkmToApprove?.name}"</span>?`}
+        message={
+          <p>
+            Apakah Anda yakin ingin menyetujui UMKM{' '}
+            <span className="font-semibold">&quot;{umkmToApprove?.name}&quot;</span>?
+          </p>
+        }
         confirmText="Setujui"
         isLoading={approveUmkm.isPending}
         variant="success"
@@ -328,7 +358,17 @@ export default function UmkmAdmin() {
           setSelectedCategories((prev) => prev.filter((c) => c !== categoryToDelete.name));
         }}
         title="Konfirmasi Hapus Kategori"
-        message={`Apakah Anda yakin ingin menghapus kategori <span class="font-semibold">"${categoryToDelete?.name}"</span>?<br/><span class="text-red-600 text-xs">Kategori yang masih digunakan oleh UMKM tidak dapat dihapus.</span>`}
+        message={
+          <>
+            <p>
+              Apakah Anda yakin ingin menghapus kategori{' '}
+              <span className="font-semibold">&quot;{categoryToDelete?.name}&quot;</span>?
+            </p>
+            <p className="text-red-600 text-xs mt-1">
+              Kategori yang masih digunakan oleh UMKM tidak dapat dihapus.
+            </p>
+          </>
+        }
         confirmText="Hapus"
         isLoading={deleteCategory.isPending}
         variant="danger"
@@ -365,7 +405,13 @@ export default function UmkmAdmin() {
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-primary outline-none"
-                  onKeyPress={(e) => e.key === 'Enter' && handleAddCategory()}
+                  maxLength={100}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCategory();
+                    }
+                  }}
                 />
               </div>
               <div className="flex gap-2 justify-center">

@@ -143,11 +143,15 @@ export default function Dashboard() {
                   <div className="space-y-4">
                     {recentNews.map((news) => (
                       <div key={news.id} className="flex items-start space-x-4">
-                        <img
-                          src={news.image}
-                          alt={news.title}
-                          className="w-16 h-16 object-cover rounded-lg flex-shrink-0"
-                        />
+                        {news.image ? (
+                          <img
+                            src={news.image}
+                            alt={news.title}
+                            className="w-16 h-16 object-cover rounded-lg flex-shrink-0"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 rounded-lg bg-gray-100 flex-shrink-0" />
+                        )}
                         <div className="flex-1 min-w-0">
                           <h3 className="text-sm font-medium line-clamp-1 text-gray-900 truncate">
                             {news.title}
@@ -183,11 +187,15 @@ export default function Dashboard() {
                   <div className="space-y-4">
                     {recentUmkm.map((umkm) => (
                       <div key={umkm.id} className="flex items-start space-x-4">
-                        <img
-                          src={umkm.image}
-                          alt={umkm.name}
-                          className="w-16 h-16 object-cover rounded-lg flex-shrink-0"
-                        />
+                        {umkm.image ? (
+                          <img
+                            src={umkm.image}
+                            alt={umkm.name}
+                            className="w-16 h-16 object-cover rounded-lg flex-shrink-0"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 rounded-lg bg-gray-100 flex-shrink-0" />
+                        )}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-2">
                             <h3 className="text-sm font-medium text-gray-900 truncate">

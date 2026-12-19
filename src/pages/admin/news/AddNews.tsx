@@ -61,6 +61,7 @@ export default function AddNews() {
               onChange={(e) => setFormData((d) => ({ ...d, title: e.target.value }))}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
               placeholder="Masukkan judul berita"
+              maxLength={200}
             />
           </div>
           <div>
@@ -71,6 +72,7 @@ export default function AddNews() {
               onChange={(e) => setFormData((d) => ({ ...d, content: e.target.value }))}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all resize-none overflow-hidden"
               placeholder="Masukkan konten berita..."
+              maxLength={20000}
             />
           </div>
           <div className="flex gap-2 pt-2">

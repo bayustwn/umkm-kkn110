@@ -1,6 +1,12 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { umkmApi } from '@/api/umkmApi';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '@/utils/getErrorMessage';
+
+function invalidateUmkmData(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ['umkm'] });
+  queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+}
 
 export function useUmkm() {
   return useQuery({
@@ -21,6 +27,16 @@ export function useUmkmById(id: string | undefined) {
     queryKey: ['umkm', id],
     queryFn: () => umkmApi.getById(id!),
     enabled: !!id,
+    retry: false,
+  });
+}
+
+export function useUmkmByIdAdmin(id: string | undefined) {
+  return useQuery({
+    queryKey: ['umkm', 'admin', id],
+    queryFn: () => umkmApi.getByIdAdmin(id!),
+    enabled: !!id,
+    retry: false,
   });
 }
 
@@ -38,46 +54,17 @@ export function useUmkmPreview() {
   });
 }
 
-export function useRegisterUmkm() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (formData: FormData) => umkmApi.register(formData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['umkm'] });
-    },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal menambahkan UMKM');
-    },
-  });
-}
-
-export function useUpdateUmkm() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, formData }: { id: string; formData: FormData }) =>
-      umkmApi.update(id, formData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['umkm'] });
-    },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal memperbarui UMKM');
-    },
-  });
-}
-
 export function useDeleteUmkm() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: string) => umkmApi.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['umkm'] });
+      invalidateUmkmData(queryClient);
       toast.success('UMKM berhasil dihapus');
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal menghapus UMKM');
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Gagal menghapus UMKM'));
     },
   });
 }
@@ -88,30 +75,11 @@ export function useApproveUmkm() {
   return useMutation({
     mutationFn: (id: string) => umkmApi.approve(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['umkm'] });
+      invalidateUmkmData(queryClient);
       toast.success('UMKM berhasil disetujui');
     },
-    onError: () => {
-      toast.error('Gagal menyetujui UMKM');
-    },
-  });
-}
-
-export function useRegisterProduct() {
-  return useMutation({
-    mutationFn: (formData: FormData) => umkmApi.registerProduct(formData),
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal upload produk');
-    },
-  });
-}
-
-export function useUpdateProduct() {
-  return useMutation({
-    mutationFn: ({ id, formData }: { id: string; formData: FormData }) =>
-      umkmApi.updateProduct(id, formData),
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal update produk');
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Gagal menyetujui UMKM'));
     },
   });
 }
@@ -125,8 +93,8 @@ export function useCreateCategory() {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       toast.success('Kategori berhasil ditambahkan');
     },
-    onError: () => {
-      toast.error('Gagal menambahkan kategori');
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Gagal menambahkan kategori'));
     },
   });
 }
@@ -140,8 +108,8 @@ export function useDeleteCategory() {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       toast.success('Kategori berhasil dihapus');
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      toast.error(error?.response?.data?.message || 'Gagal menghapus kategori');
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Gagal menghapus kategori'));
     },
   });
 }

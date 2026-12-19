@@ -10,20 +10,20 @@ export interface Category {
 export interface UmkmProduct {
   id: string;
   name: string;
-  description: string;
+  description: string | null;
   price: number;
-  image: string;
+  image: string | null;
 }
 
 export interface Umkm {
   id: string;
   name: string;
   description: string;
-  image: string;
+  image: string | null;
   address: string;
   phone: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   status: 'active' | 'pending';
   category: Category;
   product: UmkmProduct[];
@@ -34,10 +34,10 @@ export interface UmkmListItem {
   id: string;
   name: string;
   description: string;
-  image: string;
+  image: string | null;
   address: string;
   category: string;
-  lowestPrice: number;
+  lowestPrice: number | null;
   productCount: number;
 }
 
@@ -46,10 +46,10 @@ export interface UmkmDashboardItem {
   id: string;
   name: string;
   description: string;
-  image: string;
+  image: string | null;
   address: string;
   category: Category;
-  lowestPrice: number;
+  lowestPrice: number | null;
   _count: { product: number };
 }
 
@@ -57,14 +57,14 @@ export interface News {
   id: string;
   title: string;
   content: string;
-  image: string;
+  image: string | null;
   created_at: string;
 }
 
 export interface UserInfo {
-  telp: string;
-  email: string;
-  instagram: string;
+  telp: string | null;
+  email: string | null;
+  instagram: string | null;
 }
 
 // ============================================
@@ -93,10 +93,11 @@ export interface AdminUmkmItem {
   name: string;
   description: string;
   address: string;
-  image: string;
+  image: string | null;
   status: 'active' | 'pending';
+  phone?: string;
   category: string;
-  lowestPrice: number;
+  lowestPrice: number | null;
   productCount: number;
 }
 

@@ -43,11 +43,16 @@ export default function Sidebar() {
       toast.error('Password saat ini harus diisi untuk mengubah password!');
       return;
     }
+    if (userData.newPassword && userData.newPassword.length < 5) {
+      toast.error('Password baru minimal 5 karakter!');
+      return;
+    }
 
-    const data: Record<string, string> = {};
-    if (userData.telp !== undefined) data.telp = userData.telp;
-    if (userData.email !== undefined) data.email = userData.email;
-    if (userData.instagram !== undefined) data.instagram = userData.instagram;
+    const data: Record<string, string> = {
+      telp: userData.telp.trim(),
+      email: userData.email.trim(),
+      instagram: userData.instagram.trim(),
+    };
     if (userData.currentPassword) data.currentPassword = userData.currentPassword;
     if (userData.newPassword) data.newPassword = userData.newPassword;
 
@@ -86,7 +91,7 @@ export default function Sidebar() {
       {showSettingsModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black bg-black/50"
+            className="absolute inset-0 bg-black/50"
             onClick={() => setShowSettingsModal(false)}
           />
           <div className="relative bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
@@ -132,6 +137,7 @@ export default function Sidebar() {
                   onChange={(e) => setUserData((prev) => ({ ...prev, telp: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   placeholder="Masukkan nomor telepon"
+                  maxLength={30}
                 />
               </div>
               <div>
@@ -142,6 +148,7 @@ export default function Sidebar() {
                   onChange={(e) => setUserData((prev) => ({ ...prev, email: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   placeholder="Masukkan email"
+                  maxLength={191}
                 />
               </div>
               <div>
@@ -152,6 +159,7 @@ export default function Sidebar() {
                   onChange={(e) => setUserData((prev) => ({ ...prev, instagram: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   placeholder="Masukkan username Instagram"
+                  maxLength={100}
                 />
               </div>
               <div className="border-t pt-4">
@@ -251,7 +259,7 @@ export default function Sidebar() {
 
       {isOpen && (
         <div
-          className="md:hidden fixed inset-0 bg-black bg-black/50 z-40"
+          className="md:hidden fixed inset-0 bg-black/50 z-40"
           onClick={() => setIsOpen(false)}
         />
       )}
