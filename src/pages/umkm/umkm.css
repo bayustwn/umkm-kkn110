@@ -102,9 +102,12 @@
 }
 
 /* ===== DIRECTORY HERO ===== */
-.umkm-page .uk-hero {
+.umkm-page .uk-hero,
+.umkm-page .ukd-hero {
   position: relative;
   overflow: hidden;
+  margin-top: calc(var(--site-nav-offset, 96px) * -1);
+  padding-top: var(--site-nav-offset, 96px);
   background: linear-gradient(180deg, #fafcff 0%, #f2f7fd 62%, #f6f9fd 100%);
 }
 
@@ -983,6 +986,15 @@
   }
 }
 
+@keyframes uk-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 .umkm-page .uk-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1839,8 +1851,14 @@
   }
 
   .umkm-page .uk-search {
+    flex: none;
+    width: 100%;
     height: 48px;
     border-radius: 15px;
+  }
+
+  .umkm-page .uk-search input {
+    font-size: 15px;
   }
 
   .umkm-page .uk-filter-btn {
@@ -1905,6 +1923,12 @@
     border-bottom: 0;
     border-left: 0;
     border-radius: 26px 26px 0 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .umkm-page .uk-modal {
+      animation: uk-sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
   }
 
   .umkm-page .uk-modal-head {

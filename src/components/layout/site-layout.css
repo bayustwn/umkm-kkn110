@@ -25,6 +25,7 @@
 }
 
 .site-page {
+  --site-nav-offset: 96px;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -473,6 +474,10 @@
 }
 
 @media (max-width: 960px) {
+  .site-page {
+    --site-nav-offset: 84px;
+  }
+
   .site-header {
     padding: 10px 0;
   }
@@ -505,6 +510,10 @@
 }
 
 @media (max-width: 640px) {
+  .site-page {
+    --site-nav-offset: 74px;
+  }
+
   .site-container {
     width: calc(100% - 40px);
   }
