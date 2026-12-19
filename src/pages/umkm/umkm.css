@@ -1119,12 +1119,6 @@
 }
 
 /* ===== DETAIL — HERO ===== */
-.umkm-page .ukd-hero {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, #fafcff 0%, #f2f7fd 62%, #f6f9fd 100%);
-}
-
 .umkm-page .ukd-hero::before {
   content: '';
   position: absolute;

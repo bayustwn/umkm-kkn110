@@ -1,110 +1,214 @@
-import { useParams } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import Footer from '@/components/layout/Footer';
 import Navbar from '@/components/layout/Navbar';
-import useNavigation from '@/hooks/useNavigation';
 import { useNewsById, useOtherNews } from '@/hooks/useNews';
-import { FullPageLoader } from '@/components/skeletons';
+import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { formatDate } from '@/utils/formatDate';
+import { getReadingTime } from '@/utils/readingTime';
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CalendarIcon,
+  NewsIcon,
+} from '@/components/icons';
+import type { News } from '@/types';
+import NewsState from '../components/NewsState';
+import { newsRevealDelay } from '../utils';
+import NewsDetailSkeleton from './NewsDetailSkeleton';
+import '../news.css';
+import './news-detail.css';
 
-export default function BeritaDetail() {
-  const { goToNewsDetail, goToNews } = useNavigation();
-  const { id } = useParams();
+const REVEAL_OPTIONS = { selector: '[data-news-reveal]' } as const;
 
-  const { data: news, isLoading: newsLoading, isError } = useNewsById(id);
-  const { data: otherNews = [], isLoading: otherLoading } = useOtherNews(id);
+function getParagraphs(content: string): string[] {
+  return content
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+}
 
-  const isLoading = newsLoading || otherLoading;
+interface RelatedNewsItemProps {
+  news: News;
+  delayMs: number;
+}
 
-  if (isLoading) return <FullPageLoader message="Memuat detail berita..." />;
+function RelatedNewsItem({ news, delayMs }: RelatedNewsItemProps) {
+  return (
+    <Link
+      to={`/berita/${news.id}`}
+      className="newsd-related"
+      data-news-reveal
+      style={newsRevealDelay(delayMs)}
+      aria-label={`Baca berita: ${news.title}`}
+    >
+      <span className="newsd-related-media">
+        {news.image ? (
+          <img src={news.image} alt="" loading="lazy" />
+        ) : (
+          <span className="newsd-related-empty" aria-hidden="true" />
+        )}
+      </span>
+      <span className="newsd-related-body">
+        <span className="newsd-related-date">{formatDate(news.created_at)}</span>
+        <span className="newsd-related-title">{news.title}</span>
+      </span>
+    </Link>
+  );
+}
 
-  if (isError || !news) {
-    return (
-      <div className="site-page">
-        <Navbar />
-        <main className="site-container flex-1 py-10 md:py-[3%]">
-          <div className="flex flex-col items-start gap-4 mt-12 md:mt-20">
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
-              Berita tidak ditemukan
-            </h1>
-            <p className="text-gray-600">
-              Berita yang Anda cari tidak tersedia atau telah dihapus.
-            </p>
-            <button
-              type="button"
-              onClick={goToNews}
-              className="px-6 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
-            >
-              Kembali ke Berita
-            </button>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+function NewsDetailContent({
+  news,
+  otherNews,
+  otherLoading,
+}: {
+  news: News;
+  otherNews: News[];
+  otherLoading: boolean;
+}) {
+  const paragraphs = getParagraphs(news.content);
+  const readingTime = getReadingTime(news.content);
 
   return (
-    <div className="site-page">
-      <Navbar />
-      <main className="site-container flex-1 py-10 md:py-[3%]">
-        <div className="flex flex-col xl:flex-row gap-8 mt-12 md:mt-20">
-          <div className="w-full xl:w-[70%] text-sm md:text-lg flex flex-col gap-3">
-            <p className="text-black/80">{formatDate(news.created_at)}</p>
-            <h1 className="text-3xl md:text-5xl font-semibold">{news.title}</h1>
-            {news.image ? (
-              <img
-                src={news.image}
-                className="w-full rounded-lg my-5 object-cover h-80 md:h-150"
-                alt={news.title}
-              />
-            ) : (
-              <div className="w-full rounded-lg my-5 h-80 md:h-150 bg-gray-100" />
-            )}
-            <div className="w-full text-justify whitespace-pre-wrap wrap-break-word leading-relaxed">
-              {news.content}
-            </div>
-          </div>
-          <div className="w-full xl:w-[30%] xl:sticky xl:top-8 h-fit">
-            <h1 className="font-semibold text-xl">Berita Lainnya</h1>
-            <div className="flex flex-col gap-1 md:gap-3 mt-5">
-              {otherNews.map((item) => (
-                <div key={item.id} className="w-full flex flex-row gap-3 items-center mb-3">
-                  {item.image ? (
-                    <img
-                      src={item.image}
-                      className="h-30 md:h-35 rounded-md w-24 md:w-40 object-cover"
-                      alt={item.title}
-                    />
-                  ) : (
-                    <div className="h-30 md:h-35 rounded-md w-24 md:w-40 bg-gray-100" />
-                  )}
-                  <div className="flex flex-col gap-2 w-full min-w-0">
-                    <p className="text-xs md:text-sm">{formatDate(item.created_at)}</p>
-                    <h1 className="font-bold line-clamp-1">{item.title}</h1>
-                    <p className="line-clamp-2 text-xs md:text-sm">{item.content}</p>
-                    <button
-                      type="button"
-                      onClick={() => goToNewsDetail(item.id)}
-                      className="text-left text-xs md:text-sm font-medium mt-1 cursor-pointer w-fit hover:pl-1 pl-0 transition-all text-primary"
-                    >
-                      Lihat →
-                    </button>
-                  </div>
-                </div>
-              ))}
-              <div className="flex flex-row w-full mt-3 md:mt-1 justify-center">
-                <button
-                  type="button"
-                  onClick={goToNews}
-                  className="border md:text-md text-sm cursor-pointer hover:scale-105 transition-all py-2 px-5 rounded-full"
-                >
-                  Lihat Selengkapnya...
-                </button>
+    <main className="newsd-main">
+      <section className="newsd-hero">
+        <div className="site-container newsd-hero-inner">
+          <Link to="/berita" className="newsd-back" data-news-reveal>
+            <ArrowLeftIcon />
+            Kembali ke Berita
+          </Link>
+
+          <div className="newsd-hero-grid">
+            <div className="newsd-hero-copy" data-news-reveal>
+              <span className="news-chip news-chip-soft">Berita</span>
+              <h1>{news.title}</h1>
+              <div className="newsd-hero-meta">
+                <span>
+                  <CalendarIcon />
+                  {formatDate(news.created_at)}
+                </span>
+                <span className="newsd-meta-dot" aria-hidden="true" />
+                <span>{readingTime} menit baca</span>
               </div>
+            </div>
+
+            <div className="newsd-hero-media" data-news-reveal style={newsRevealDelay(120)}>
+              {news.image ? (
+                <img src={news.image} alt={news.title} />
+              ) : (
+                <div className="newsd-hero-empty">
+                  <NewsIcon />
+                  <span>Berita Manukan Wetan</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
-      </main>
+      </section>
+
+      <div className="site-container newsd-content">
+        <div className="newsd-layout">
+          <article className="newsd-article" data-news-reveal>
+            <div className="newsd-article-body">
+              {paragraphs.length > 0 ? (
+                paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
+              ) : (
+                <p>Konten berita belum tersedia.</p>
+              )}
+            </div>
+
+            <div className="newsd-article-foot">
+              <Link to="/berita" className="newsd-foot-link">
+                <ArrowLeftIcon />
+                Kembali ke daftar berita
+              </Link>
+            </div>
+          </article>
+
+          <aside className="newsd-sidebar" aria-label="Berita lainnya">
+            <div className="newsd-side-card" data-news-reveal style={newsRevealDelay(80)}>
+              <div className="newsd-side-head">
+                <span className="news-eyebrow">Berita Lainnya</span>
+                <h2>Kabar lainnya</h2>
+              </div>
+
+              {otherNews.length > 0 ? (
+                <div className="newsd-related-list">
+                  {otherNews.map((item, index) => (
+                    <RelatedNewsItem key={item.id} news={item} delayMs={(index % 3) * 60} />
+                  ))}
+                </div>
+              ) : otherLoading ? (
+                <div className="newsd-related-list newsd-related-skeleton" aria-hidden="true">
+                  {[0, 1, 2].map((item) => (
+                    <div key={item} className="newsd-skel-related">
+                      <div className="news-skel newsd-skel-related-media" />
+                      <div className="newsd-skel-related-body">
+                        <div className="news-skel newsd-skel-related-date" />
+                        <div className="news-skel newsd-skel-related-title" />
+                        <div className="news-skel newsd-skel-related-title newsd-skel-related-title-short" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="newsd-related-empty-text">Belum ada berita lainnya.</p>
+              )}
+
+              <Link to="/berita" className="newsd-all-link">
+                Lihat semua berita
+                <ArrowRightIcon />
+              </Link>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default function BeritaDetail() {
+  const { id } = useParams();
+  const { data: news, isLoading: newsLoading, isError } = useNewsById(id);
+  const { data: otherNews = [], isLoading: otherLoading } = useOtherNews(id);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  const revealKey = [
+    newsLoading,
+    isError,
+    news?.id ?? '',
+    otherLoading,
+    otherNews.map((item) => item.id).join(','),
+  ].join('|');
+
+  useScrollReveal(pageRef, revealKey, REVEAL_OPTIONS);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  return (
+    <div className="site-page news-page newsd-page news-anim-ready" ref={pageRef}>
+      <Navbar />
+      {newsLoading ? (
+        <NewsDetailSkeleton />
+      ) : isError || !news ? (
+        <main className="newsd-main">
+          <div className="site-container newsd-state-wrap">
+            <NewsState
+              title="Berita tidak ditemukan"
+              description="Berita yang kamu cari tidak tersedia atau sudah dihapus."
+            >
+              <Link to="/berita" className="news-state-btn newsd-state-btn">
+                <ArrowLeftIcon />
+                Kembali ke Berita
+              </Link>
+            </NewsState>
+          </div>
+        </main>
+      ) : (
+        <NewsDetailContent news={news} otherNews={otherNews} otherLoading={otherLoading} />
+      )}
       <Footer />
     </div>
   );

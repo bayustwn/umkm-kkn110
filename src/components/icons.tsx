@@ -133,6 +133,18 @@ export function FilterIcon({ className }: IconProps) {
   );
 }
 
+export function NewsIcon({ className }: IconProps) {
+  return (
+    <svg {...iconProps(className)} strokeWidth={2}>
+      <path d="M4 5h13a2 2 0 0 1 2 2v11a2 2 0 0 0 2 2H5a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1Z" />
+      <path d="M19 9h1v9a2 2 0 0 1-2 2" />
+      <path d="M7 9h7" />
+      <path d="M7 13h7" />
+      <path d="M7 17h4" />
+    </svg>
+  );
+}
+
 export function PhoneIcon({ className }: IconProps) {
   return (
     <svg {...iconProps(className)} strokeWidth={2}>
