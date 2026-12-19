@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import Footer from '@/components/layout/Footer';
+import Navbar from '@/components/layout/Navbar';
 import useNavigation from '@/hooks/useNavigation';
 import { useUmkm, useCategories } from '@/hooks/useUmkm';
 import UmkmCard from '@/components/ui/UmkmCard';
@@ -39,10 +41,11 @@ export default function UmkmPage() {
   };
 
   return (
-    <div className="pt-10 pb-20 px-5 md:px-0 md:py-[3%] md:px-[6%]">
-      <div className="flex flex-col md:flex-row justify-between items-center">
-        <img src="/icons/logo-black.svg" alt="logo" />
-        <div className="flex flex-row items-center mt-5 md:mt-0 gap-2">
+    <div className="site-page">
+      <Navbar />
+      <main className="site-container flex-1 pt-10 pb-20 md:py-[3%]">
+      <div className="flex flex-col md:flex-row justify-end items-center">
+        <div className="flex flex-row items-center gap-2">
           <div>
             <div className="flex items-center border rounded-full px-1 py-1 w-full bg-white shadow-sm">
               <input
@@ -135,6 +138,8 @@ export default function UmkmPage() {
           )}
         </div>
       </div>
+      </main>
+      <Footer />
     </div>
   );
 }

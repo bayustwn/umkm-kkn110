@@ -99,7 +99,7 @@ export default function Register() {
   };
 
   return (
-    <div className="py-10 px-5 md:px-0 md:py-[3%] md:px-[6%]">
+    <div className="site-page">
       <LoadingOverlay isLoading={isLoading} message="Memproses Pendaftaran UMKM..." />
       {showSuccessModal && (
         <div
@@ -137,9 +137,9 @@ export default function Register() {
           </div>
         </div>
       )}
-      <div className="flex flex-col">
-        <Navbar color="black" />
-        <div className="flex flex-row gap-8 mt-15 md:mt-20">
+      <Navbar />
+      <main className="site-container flex-1 py-10 md:py-[3%]">
+        <div className="flex flex-row gap-8 mt-2 md:mt-4">
           <div className="w-full md:w-[70%]">
             <h1 className="text-2xl text-center font-bold mb-2">Registrasi UMKM</h1>
             <p className="mb-6 text-center md:text-md text-sm">
@@ -401,8 +401,8 @@ export default function Register() {
             </div>
           </div>
         </div>
-        <Footer />
-      </div>
+      </main>
+      <Footer />
     </div>
   );
 }

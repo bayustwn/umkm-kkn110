@@ -1,14 +1,15 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useUserInfo } from '@/hooks/useAuth';
-
-interface FooterContactItem {
-  key: string;
-  icon: string;
-  alt: string;
-  value: string | null | undefined;
-  href: string | null;
-  iconClass: string;
-  external?: boolean;
-}
+import { normalizePhoneNumber } from '@/utils/phone';
+import {
+  InstagramIcon,
+  MailIcon,
+  MapPinIcon,
+  PhoneIcon,
+  WhatsAppIcon,
+} from '@/components/icons';
+import './site-layout.css';
 
 function normalizeInstagramHandle(value: string): string {
   return value
@@ -18,74 +19,119 @@ function normalizeInstagramHandle(value: string): string {
     .replace(/\/+$/, '');
 }
 
-export default function Footer() {
+interface SocialLink {
+  href: string;
+  label: string;
+  icon: ReactNode;
+}
+
+const SOCIAL_ICONS = {
+  instagram: <InstagramIcon />,
+  whatsapp: <WhatsAppIcon />,
+  email: <MailIcon />,
+} as const;
+
+interface FooterProps {
+  reveal?: boolean;
+}
+
+export default function Footer({ reveal = false }: FooterProps) {
   const { data: userInfo, isLoading } = useUserInfo();
 
-  const phoneDigits = (userInfo?.telp ?? '').replace(/[^\d+]/g, '');
-  const instagramHandle = userInfo?.instagram ? normalizeInstagramHandle(userInfo.instagram) : '';
+  const phone = userInfo?.telp?.trim() ?? '';
+  const email = userInfo?.email?.trim() ?? '';
+  const instagram = userInfo?.instagram ? normalizeInstagramHandle(userInfo.instagram) : '';
+  const phoneDigits = phone.replace(/[^\d+]/g, '');
+  const waNumber = normalizePhoneNumber(phone);
+  const waHref = waNumber ? `https://wa.me/${waNumber}` : null;
+  const mailHref = email ? `mailto:${email}` : null;
+  const instagramHref = instagram
+    ? `https://instagram.com/${encodeURIComponent(instagram)}`
+    : null;
 
-  const contacts: FooterContactItem[] = [
-    {
-      key: 'phone',
-      icon: '/icons/phone.svg',
-      alt: 'phone',
-      value: userInfo?.telp,
-      href: phoneDigits ? `tel:${phoneDigits}` : null,
-      iconClass: 'w-7 md:w-8',
-    },
-    {
-      key: 'email',
-      icon: '/icons/email.svg',
-      alt: 'email',
-      value: userInfo?.email,
-      href: userInfo?.email ? `mailto:${userInfo.email}` : null,
-      iconClass: 'w-6',
-    },
-    {
-      key: 'instagram',
-      icon: '/icons/instagram.svg',
-      alt: 'instagram',
-      value: userInfo?.instagram,
-      href: instagramHandle
-        ? `https://instagram.com/${encodeURIComponent(instagramHandle)}`
-        : null,
-      iconClass: 'w-7 md:w-8',
-      external: true,
-    },
-  ];
+  const socials: SocialLink[] = [];
+  if (instagramHref) {
+    socials.push({ href: instagramHref, label: 'Instagram', icon: SOCIAL_ICONS.instagram });
+  }
+  if (waHref) {
+    socials.push({ href: waHref, label: 'WhatsApp', icon: SOCIAL_ICONS.whatsapp });
+  }
+  if (mailHref) {
+    socials.push({ href: mailHref, label: 'Email', icon: SOCIAL_ICONS.email });
+  }
+
+  const loadingText = 'Memuat...';
 
   return (
-    <div className="flex flex-col md:flex-row gap-3 md:gap-5 mt-30 w-full justify-center items-center">
-      {contacts.map((item) => {
-        const content = (
-          <>
-            <img src={item.icon} alt={item.alt} className={item.iconClass} />
-            <p className="font-medium text-sm md:text-base">
-              {isLoading ? 'Loading...' : item.value || '-'}
+    <footer className="site-footer" data-hp-reveal={reveal ? '' : undefined}>
+      <div className="site-container">
+        <div className="site-foot-grid">
+          <div className="site-foot-brand">
+            <img src="/icons/logo-black.svg" alt="UMKM Manukan Wetan" />
+            <p>
+              Mendukung pertumbuhan UMKM lokal Kelurahan Manukan Wetan, Kecamatan Tandes, Surabaya.
             </p>
-          </>
-        );
+            {socials.length > 0 && (
+              <div className="site-socials">
+                {socials.map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target={social.href.startsWith('mailto:') ? undefined : '_blank'}
+                    rel={social.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+                    aria-label={social.label}
+                  >
+                    {social.icon}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
 
-        if (!item.href) {
-          return (
-            <div key={item.key} className="flex flex-row items-center gap-2">
-              {content}
+          <div className="site-foot-col">
+            <h5>Jelajahi</h5>
+            <Link to="/">Beranda</Link>
+            <Link to="/berita">Berita</Link>
+            <Link to="/umkm">UMKM</Link>
+          </div>
+
+          <div className="site-foot-col">
+            <h5>Layanan</h5>
+            <Link to="/register">Registrasi UMKM</Link>
+            <Link to="/admin/login">Login Admin</Link>
+            <a href="#kontak">Hubungi Kami</a>
+          </div>
+
+          <div className="site-foot-col site-foot-contact" id="kontak">
+            <h5>Kontak</h5>
+            <div className="site-foot-contact-row">
+              <MapPinIcon />
+              <span>Kelurahan Manukan Wetan, Kec. Tandes, Surabaya</span>
             </div>
-          );
-        }
+            <div className="site-foot-contact-row">
+              <PhoneIcon />
+              {phoneDigits ? (
+                <a href={`tel:${phoneDigits}`}>{isLoading ? loadingText : phone}</a>
+              ) : (
+                <span>{isLoading ? loadingText : phone || '-'}</span>
+              )}
+            </div>
+            <div className="site-foot-contact-row">
+              <MailIcon />
+              {email ? (
+                <a href={mailHref ?? undefined}>{isLoading ? loadingText : email}</a>
+              ) : (
+                <span>{isLoading ? loadingText : email || '-'}</span>
+              )}
+            </div>
+          </div>
+        </div>
 
-        return (
-          <a
-            key={item.key}
-            href={item.href}
-            target={item.external ? '_blank' : undefined}
-            rel={item.external ? 'noopener noreferrer' : undefined}
-            className="flex cursor-pointer flex-row hover:scale-105 transition-all items-center gap-2"
-          >
-            {content}
-          </a>
-        );
-      })}
-    </div>
+        <div className="site-foot-bottom">
+          <span>© {new Date().getFullYear()} UMKM Manukan Wetan. Seluruh hak cipta dilindungi.</span>
+          <span>Dikelola bersama KKN 110</span>
+        </div>
+      </div>
+    </footer>
   );
 }

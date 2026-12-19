@@ -1,94 +1,139 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowRightIcon, CloseIcon, MenuIcon } from '@/components/icons';
+import './site-layout.css';
 
-interface NavbarProps {
-  color?: string;
+const NAV_LINKS = [
+  { to: '/', label: 'Beranda' },
+  { to: '/berita', label: 'Berita' },
+  { to: '/umkm', label: 'UMKM' },
+] as const;
+
+function isActivePath(pathname: string, to: string): boolean {
+  if (to === '/') return pathname === '/';
+  return pathname === to || pathname.startsWith(`${to}/`);
 }
 
-export default function Navbar({ color }: NavbarProps) {
-  const [isOpen, setIsOpen] = useState(false);
+interface NavbarProps {
+  theme?: 'light' | 'dark';
+  transparent?: boolean;
+}
 
-  const linkClass = `${isOpen ? 'text-white' : color || 'text-white'} cursor-pointer relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:w-0 after:h-[2px] after:bg-white after:transition-all after:duration-300 hover:after:w-full`;
+export default function Navbar({ theme = 'light', transparent = false }: NavbarProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { pathname } = useLocation();
 
   const closeMenu = () => setIsOpen(false);
+  const isDark = theme === 'dark';
 
-  const navItems = (
-    <>
-      <Link to="/berita" onClick={closeMenu} className={linkClass}>
-        Berita
-      </Link>
-      <Link to="/umkm" onClick={closeMenu} className={linkClass}>
-        UMKM
-      </Link>
-      <Link
-        to="/register"
-        onClick={closeMenu}
-        className="px-6 py-2 bg-primary text-white rounded-full font-semibold cursor-pointer hover:scale-105 transform transition-all"
-      >
-        Registrasi UMKM
-      </Link>
-    </>
-  );
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const headerClassName = [
+    'site-header',
+    isDark ? 'site-header--dark' : '',
+    transparent ? 'site-header--transparent' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <header className="flex justify-between items-center w-full relative z-50">
-      <Link to="/" onClick={closeMenu} aria-label="Kembali ke beranda">
-        <img
-          src={`${color ? '/icons/logo-black.svg' : '/icons/logo.svg'}`}
-          alt="UMKM Manukan Wetan"
-          className="h-10"
-        />
-      </Link>
-
-      <nav className="hidden md:flex flex-row gap-10 items-center">{navItems}</nav>
-
-      <button
-        type="button"
-        className="md:hidden z-50"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label={isOpen ? 'Tutup menu' : 'Buka menu'}
-        aria-expanded={isOpen}
-      >
-        {isOpen ? (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-6 w-6 text-white"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M6 18L18 6M6 6l12 12"
+    <>
+      <header className={headerClassName}>
+        <div className="site-container site-header-inner">
+          <Link to="/" onClick={closeMenu} aria-label="Kembali ke beranda" className="site-logo-link">
+            <img
+              src={isDark ? '/icons/logo.svg' : '/icons/logo-black.svg'}
+              alt="UMKM Manukan Wetan"
+              className="site-logo"
             />
-          </svg>
-        ) : (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className={`h-6 w-6 ${color ? color : 'text-white'}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+          </Link>
+
+          <nav className="site-nav" aria-label="Navigasi utama">
+            {NAV_LINKS.map((item) => {
+              const isActive = isActivePath(pathname, item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`site-nav-link${isActive ? ' is-active' : ''}`}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+            <Link to="/register" className="site-nav-cta">
+              Registrasi UMKM
+              <ArrowRightIcon />
+            </Link>
+          </nav>
+
+          <button
+            type="button"
+            className="site-nav-burger"
+            onClick={() => setIsOpen(true)}
+            aria-label="Buka menu"
+            aria-expanded={isOpen}
+            aria-controls="site-mobile-menu"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          </svg>
-        )}
-      </button>
+            <MenuIcon />
+          </button>
+        </div>
+      </header>
 
       <div
-        className={`fixed inset-0 bg-black/90 flex flex-col items-center justify-center gap-10 text-xl text-white transform transition-transform duration-300 ease-in-out md:hidden ${
-          isOpen ? 'translate-x-0' : 'pointer-events-none -translate-x-full'
-        }`}
+        id="site-mobile-menu"
+        className={`site-mobile-menu${isOpen ? ' open' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu navigasi"
+        aria-hidden={!isOpen}
       >
-        {navItems}
+        <button
+          type="button"
+          className="site-menu-close"
+          onClick={closeMenu}
+          aria-label="Tutup menu"
+        >
+          <CloseIcon />
+        </button>
+
+        <nav className="site-mobile-nav" aria-label="Navigasi seluler">
+          {NAV_LINKS.map((item) => {
+            const isActive = isActivePath(pathname, item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={closeMenu}
+                className={`site-mobile-link${isActive ? ' is-active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+          <Link to="/register" onClick={closeMenu} className="site-nav-cta site-mobile-cta">
+            Registrasi UMKM
+            <ArrowRightIcon />
+          </Link>
+        </nav>
       </div>
-    </header>
+    </>
   );
 }

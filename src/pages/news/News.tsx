@@ -1,16 +1,24 @@
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Footer from '@/components/layout/Footer';
-import useNavigation from '@/hooks/useNavigation';
+import Navbar from '@/components/layout/Navbar';
+import { CalendarIcon } from '@/components/icons';
 import { useNews } from '@/hooks/useNews';
-import NewsCard from '@/components/ui/NewsCard';
-import DateFilterModal from '@/components/ui/DateFilterModal';
-import { FeaturedNewsSkeleton, NewsGridSkeleton } from '@/components/skeletons';
+import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { formatDate, toLocalDateKey } from '@/utils/formatDate';
-import type { News } from '@/types';
+import NewsFilterModal from './components/NewsFilterModal';
+import NewsListCard from './components/NewsListCard';
+import NewsSectionHeader from './components/NewsSectionHeader';
+import NewsSkeleton from './components/NewsSkeleton';
+import NewsSpotlightCard from './components/NewsSpotlightCard';
+import NewsState from './components/NewsState';
+import NewsToolbar from './components/NewsToolbar';
+import { newsRevealDelay } from './utils';
+import './news.css';
+
+const REVEAL_OPTIONS = { selector: '[data-news-reveal]' } as const;
 
 export default function NewsPage() {
-  const { goToNewsDetail } = useNavigation();
-  const { data: news = [], isLoading, isError } = useNews();
+  const { data: news = [], isLoading, isError, refetch } = useNews();
 
   const [page, setPage] = useState(1);
   const perPage = 6;
@@ -18,11 +26,13 @@ export default function NewsPage() {
   const [showDateModal, setShowDateModal] = useState(false);
   const [dateStart, setDateStart] = useState('');
   const [dateEnd, setDateEnd] = useState('');
-  const dateStartRef = useRef<HTMLInputElement>(null);
-  const dateEndRef = useRef<HTMLInputElement>(null);
   const [filterActive, setFilterActive] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const normalizedSearch = search.trim().toLowerCase();
+  const trimmedSearch = search.trim();
+
   const filteredByDate =
     filterActive && dateStart && dateEnd
       ? news.filter((item) => {
@@ -37,181 +47,256 @@ export default function NewsPage() {
 
   const isFiltering = filterActive || normalizedSearch.length > 0;
 
-  const renderNewsList = (items: News[]) => (
-    <div className="w-full gap-5 mt-10 grid grid-cols-1 md:grid-cols-2">
-      {items.length === 0 ? (
-        <p className="text-center col-span-2 text-gray-500">Berita tidak ditemukan</p>
-      ) : (
-        items.map((item) => (
-          <NewsCard
-            key={item.id}
-            id={item.id}
-            title={item.title}
-            content={item.content}
-            image={item.image}
-            createdAt={item.created_at}
-            onNavigate={goToNewsDetail}
-          />
-        ))
-      )}
-    </div>
-  );
+  const spotlightNews = news.slice(0, 2);
+  const archiveNews = news.slice(2);
+  const visibleArchive = archiveNews.slice(0, page * perPage);
+  const hasMore = archiveNews.length > page * perPage;
 
-  const currentSection = isFiltering
-    ? {
-        title:
-          filterActive && normalizedSearch
-            ? 'Hasil Pencarian & Filter Tanggal'
-            : filterActive
-              ? 'Hasil Filter Tanggal'
-              : 'Hasil Pencarian',
-        items: filteredNews,
-      }
-    : null;
+  const resetDateFilter = () => {
+    setFilterActive(false);
+    setDateStart('');
+    setDateEnd('');
+    setPage(1);
+  };
+
+  const resetAllFilters = () => {
+    setSearch('');
+    resetDateFilter();
+  };
+
+  const resultsTitle =
+    filterActive && normalizedSearch
+      ? 'Hasil Pencarian & Filter Tanggal'
+      : filterActive
+        ? 'Hasil Filter Tanggal'
+        : 'Hasil Pencarian';
+
+  let resultsDescription = `${filteredNews.length} berita ditemukan untuk “${trimmedSearch}”.`;
+  if (filterActive && normalizedSearch) {
+    resultsDescription = `${filteredNews.length} berita cocok dengan kata kunci “${trimmedSearch}” pada rentang ${formatDate(dateStart)} – ${formatDate(dateEnd)}.`;
+  } else if (filterActive) {
+    resultsDescription = `${filteredNews.length} berita dalam rentang ${formatDate(dateStart)} – ${formatDate(dateEnd)}.`;
+  }
+
+  const resetLabel =
+    filterActive && normalizedSearch
+      ? 'Reset Pencarian & Filter'
+      : filterActive
+        ? 'Reset Filter'
+        : 'Hapus Pencarian';
+
+  const revealKey = [
+    isLoading,
+    isError,
+    isFiltering,
+    filterActive,
+    normalizedSearch,
+    dateStart,
+    dateEnd,
+    page,
+    news.length,
+    spotlightNews[0]?.id ?? '',
+  ].join('|');
+
+  useScrollReveal(pageRef, revealKey, REVEAL_OPTIONS);
+
+  useEffect(() => {
+    if (!hasMore || isFiltering || isLoading || isError) return;
+
+    const trigger = loadMoreRef.current;
+    if (!trigger || typeof IntersectionObserver === 'undefined') return;
+
+    const observedPage = page;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setPage((current) => (current === observedPage ? current + 1 : current));
+      },
+      { rootMargin: '320px 0px' },
+    );
+
+    observer.observe(trigger);
+    return () => observer.disconnect();
+  }, [hasMore, isError, isFiltering, isLoading, page]);
 
   return (
-    <div className="py-10 px-5 md:px-0 md:py-[3%] md:px-[6%]">
-      <div className="flex flex-col md:flex-row justify-between items-center">
-        <img src="/icons/logo-black.svg" alt="logo" />
-        <div className="flex flex-row items-center mt-5 md:mt-0 gap-2">
-          <div>
-            <div className="flex items-center border rounded-full px-1 py-1 w-full max-w-lg bg-white shadow-sm">
-              <input
-                type="text"
-                placeholder="Cari berita..."
-                className="outline-none pl-4 border-none bg-transparent w-full"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <img src="/icons/search.svg" alt="search" className="w-8 h-8 ml-2" />
+    <div className="site-page news-page news-anim-ready" ref={pageRef}>
+      <Navbar />
+      <main className="news-main">
+        <section className="news-hero">
+          <div className="site-container news-hero-inner">
+            <div className="news-hero-copy" data-news-reveal>
+              <span className="news-eyebrow">Informasi & Kegiatan</span>
+              <h1>
+                Kabar terbaru dari <span className="news-mark">Manukan Wetan</span>
+              </h1>
+              <p className="news-hero-lead">
+                Ikuti kegiatan warga, program kelurahan, dan perkembangan UMKM lokal dalam satu
+                tempat.
+              </p>
             </div>
-          </div>
-          <button
-            onClick={() => setShowDateModal(true)}
-            className="p-3 md:hidden rounded-full bg-primary cursor-pointer"
-          >
-            <img src="/icons/date.svg" className="w-4" alt="date" />
-          </button>
-          <button
-            className="bg-primary hidden md:flex px-5 cursor-pointer flex-row gap-2 hover:bg-primary/80 py-2 rounded-full text-white font-semibold"
-            onClick={() => setShowDateModal(true)}
-          >
-            <img src="/icons/date.svg" className="w-5" alt="date" />
-            <p>Filter Tanggal</p>
-          </button>
-        </div>
-      </div>
 
-      {isError && (
-        <p className="mt-8 text-sm text-red-600">
-          Gagal memuat berita. Silakan muat ulang halaman.
-        </p>
-      )}
+            <div className="news-hero-tools" data-news-reveal style={newsRevealDelay(100)}>
+              <NewsToolbar
+                search={search}
+                onSearchChange={setSearch}
+                filterActive={filterActive}
+                onOpenFilter={() => setShowDateModal(true)}
+              />
 
-      {!isFiltering &&
-        (isLoading ? (
-          <FeaturedNewsSkeleton />
-        ) : (
-          <>
-            <h1 className="font-bold text-3xl mt-10 md:mt-20">Berita Terkini</h1>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8">
-              {[0, 1].map(
-                (i) =>
-                  news[i] && (
-                    <button
-                      key={news[i].id}
-                      onClick={() => goToNewsDetail(news[i].id)}
-                      className="relative cursor-pointer h-90 md:h-full text-left"
-                    >
-                      {news[i].image ? (
-                        <img
-                          className="rounded-lg w-full h-full object-cover"
-                          src={news[i].image}
-                          alt={news[i].title}
-                        />
-                      ) : (
-                        <div className="rounded-lg w-full h-full bg-gray-200" />
-                      )}
-                      <div className="absolute bottom-0 left-0 w-full h-full rounded-lg bg-gradient-to-t from-black/80 to-transparent" />
-                      <div className="absolute bottom-0 left-0 text-white p-4 md:p-5 flex flex-col">
-                        <p className="text-white/70 text-sm md:text-md">
-                          {formatDate(news[i].created_at)}
-                        </p>
-                        <h1 className="text-xl md:text-3xl font-bold line-clamp-2 mb-2">
-                          {news[i].title}
-                        </h1>
-                        <p className="line-clamp-2 md:text-md text-sm">{news[i].content}</p>
-                      </div>
-                    </button>
-                  ),
+              {filterActive && (
+                <div className="news-active-filter" data-news-reveal>
+                  <span className="news-active-filter-info">
+                    <CalendarIcon />
+                    <span>
+                      Filter tanggal:{' '}
+                      <strong>
+                        {formatDate(dateStart)} – {formatDate(dateEnd)}
+                      </strong>
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="news-active-filter-reset"
+                    onClick={resetDateFilter}
+                  >
+                    Reset Filter
+                  </button>
+                </div>
               )}
             </div>
-          </>
-        ))}
+          </div>
+        </section>
 
-      <div className="mt-10">
-        {filterActive && (
-          <div className="mb-6 flex gap-5 items-center">
-            <span className="text-md text-gray-600">
-              {formatDate(dateStart)} - {formatDate(dateEnd)}
-            </span>
-            <button
-              className="px-4 py-2 rounded-4xl bg-primary text-white hover:bg-primary/80 cursor-pointer"
-              onClick={() => {
-                setFilterActive(false);
-                setDateStart('');
-                setDateEnd('');
-              }}
+        <div className="site-container news-content">
+          {isError ? (
+            <NewsState
+              tone="error"
+              title="Gagal memuat berita"
+              description="Berita belum bisa ditampilkan saat ini. Periksa koneksi lalu coba muat ulang."
             >
-              Reset Filter
-            </button>
-          </div>
-        )}
-        {currentSection ? (
-          <>
-            <h1 className="font-bold text-3xl mb-6">{currentSection.title}</h1>
-            {isLoading ? <NewsGridSkeleton /> : renderNewsList(currentSection.items)}
-          </>
-        ) : (
-          <div>
-            <h1 className="font-bold text-3xl mt-10 md:mt-15">Berita Seputar UMKM</h1>
-            {isLoading ? (
-              <NewsGridSkeleton />
-            ) : (
-              renderNewsList(news.filter((_, i) => i > 1).slice(0, page * perPage))
-            )}
-          </div>
-        )}
-      </div>
+              <button type="button" className="news-state-btn" onClick={() => refetch()}>
+                Muat Ulang
+              </button>
+            </NewsState>
+          ) : isLoading ? (
+            <NewsSkeleton />
+          ) : isFiltering ? (
+            <section className="news-section" aria-labelledby="news-results-heading">
+              <NewsSectionHeader
+                eyebrow="Hasil Pencarian"
+                title={resultsTitle}
+                headingId="news-results-heading"
+                description={resultsDescription}
+              />
 
-      {!currentSection && news.length > 2 + page * perPage && (
-        <div className="w-fit flex flex-row w-full mt-10 justify-center">
-          <button
-            className="border cursor-pointer hover:scale-105 transition-all py-2 px-5 rounded-full"
-            onClick={() => setPage(page + 1)}
-          >
-            <p>Lihat Lebih Banyak</p>
-          </button>
+              {filteredNews.length === 0 ? (
+                <NewsState
+                  title="Berita tidak ditemukan"
+                  description="Coba kata kunci lain atau ubah rentang tanggal untuk menemukan berita yang kamu cari."
+                >
+                  <button type="button" className="news-state-btn" onClick={resetAllFilters}>
+                    {resetLabel}
+                  </button>
+                </NewsState>
+              ) : (
+                <div className="news-list-grid">
+                  {filteredNews.map((item, index) => (
+                    <NewsListCard key={item.id} news={item} delayMs={(index % 4) * 70} />
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : (
+            <>
+              <section
+                className="news-section news-spotlight-section"
+                aria-labelledby="news-spotlight-heading"
+              >
+                <NewsSectionHeader
+                  eyebrow="Sorotan Utama"
+                  title="Berita Terkini"
+                  headingId="news-spotlight-heading"
+                  description="Pilihan kabar penting dan kegiatan terbaru di lingkungan Manukan Wetan."
+                />
+
+                {spotlightNews.length === 0 ? (
+                  <NewsState
+                    title="Belum ada berita"
+                    description="Kabar dan kegiatan terbaru dari Manukan Wetan akan tampil di halaman ini."
+                  />
+                ) : (
+                  <div
+                    className={`news-spotlight-grid${spotlightNews.length === 1 ? ' single' : ''}`}
+                  >
+                    {spotlightNews.map((item, index) => (
+                      <NewsSpotlightCard
+                        key={item.id}
+                        news={item}
+                        badge={index === 0 ? 'Terbaru' : 'Sorotan'}
+                        delayMs={index * 90}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {archiveNews.length > 0 && (
+                <section
+                  className="news-section news-archive"
+                  aria-labelledby="news-archive-heading"
+                >
+                  <NewsSectionHeader
+                    eyebrow="Arsip Berita"
+                    title="Berita Seputar UMKM"
+                    headingId="news-archive-heading"
+                    description="Kumpulan kabar, program, dan cerita UMKM dari waktu ke waktu."
+                  />
+
+                  <div className="news-list-grid">
+                    {visibleArchive.map((item, index) => (
+                      <NewsListCard key={item.id} news={item} delayMs={(index % 4) * 70} />
+                    ))}
+                  </div>
+
+                  {hasMore && (
+                    <div
+                      ref={loadMoreRef}
+                      className="news-scroll-more"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <span className="news-scroll-dots" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <span>Memuat berita lainnya...</span>
+                    </div>
+                  )}
+                </section>
+              )}
+            </>
+          )}
         </div>
-      )}
-
+      </main>
       <Footer />
 
-      <DateFilterModal
-        isOpen={showDateModal}
-        onClose={() => setShowDateModal(false)}
-        dateStart={dateStart}
-        dateEnd={dateEnd}
-        onDateStartChange={setDateStart}
-        onDateEndChange={setDateEnd}
-        onApply={() => {
-          setShowDateModal(false);
-          setFilterActive(true);
-        }}
-        dateStartRef={dateStartRef}
-        dateEndRef={dateEndRef}
-        formatDate={formatDate}
-      />
+      {showDateModal && (
+        <NewsFilterModal
+          initialStart={dateStart}
+          initialEnd={dateEnd}
+          onClose={() => setShowDateModal(false)}
+          onApply={(start, end) => {
+            setDateStart(start);
+            setDateEnd(end);
+            setFilterActive(true);
+            setPage(1);
+            setShowDateModal(false);
+          }}
+          formatDate={formatDate}
+        />
+      )}
     </div>
   );
 }
