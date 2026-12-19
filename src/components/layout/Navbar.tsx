@@ -16,10 +16,9 @@ function isActivePath(pathname: string, to: string): boolean {
 
 interface NavbarProps {
   theme?: 'light' | 'dark';
-  transparent?: boolean;
 }
 
-export default function Navbar({ theme = 'light', transparent = false }: NavbarProps) {
+export default function Navbar({ theme = 'light' }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const { pathname } = useLocation();
@@ -54,7 +53,6 @@ export default function Navbar({ theme = 'light', transparent = false }: NavbarP
   const headerClassName = [
     'site-header',
     isDark ? 'site-header--dark' : '',
-    transparent ? 'site-header--transparent' : '',
     isScrolled ? 'site-header--scrolled' : '',
   ]
     .filter(Boolean)
