@@ -21,10 +21,18 @@ interface NavbarProps {
 
 export default function Navbar({ theme = 'light', transparent = false }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const { pathname } = useLocation();
 
   const closeMenu = () => setIsOpen(false);
   const isDark = theme === 'dark';
+
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 12);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -47,6 +55,7 @@ export default function Navbar({ theme = 'light', transparent = false }: NavbarP
     'site-header',
     isDark ? 'site-header--dark' : '',
     transparent ? 'site-header--transparent' : '',
+    isScrolled ? 'site-header--scrolled' : '',
   ]
     .filter(Boolean)
     .join(' ');

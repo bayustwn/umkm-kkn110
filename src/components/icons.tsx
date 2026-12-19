@@ -25,6 +25,15 @@ export function ArrowRightIcon({ className }: IconProps) {
   );
 }
 
+export function ArrowLeftIcon({ className }: IconProps) {
+  return (
+    <svg {...iconProps(className)}>
+      <path d="M19 12H5" />
+      <path d="m11 18-6-6 6-6" />
+    </svg>
+  );
+}
+
 export function ArrowUpRightIcon({ className }: IconProps) {
   return (
     <svg {...iconProps(className)}>
@@ -104,6 +113,22 @@ export function CloseIcon({ className }: IconProps) {
     <svg {...iconProps(className)} strokeWidth={2}>
       <path d="M6 18 18 6" />
       <path d="M6 6l12 12" />
+    </svg>
+  );
+}
+
+export function CheckIcon({ className }: IconProps) {
+  return (
+    <svg {...iconProps(className)} strokeWidth={2.8}>
+      <path d="m5 12 5 5L20 7" />
+    </svg>
+  );
+}
+
+export function FilterIcon({ className }: IconProps) {
+  return (
+    <svg {...iconProps(className)} strokeWidth={2}>
+      <path d="M3 5h18l-7 8.2V19l-4 2v-7.8L3 5Z" />
     </svg>
   );
 }

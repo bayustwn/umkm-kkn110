@@ -32,14 +32,10 @@
 
 /* ===== NAVBAR ===== */
 .site-header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 40;
-  border-bottom: 1px solid var(--site-line);
-  background: #fff;
-}
-
-.site-header--transparent {
-  border-bottom: 0;
+  padding: 12px 0;
   background: transparent;
 }
 
@@ -47,7 +43,35 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 92px;
+  height: 72px;
+  padding: 0 22px;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 14px 34px -30px rgba(11, 37, 69, 0.35);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    backdrop-filter 0.25s ease;
+}
+
+.site-header--transparent .site-header-inner {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.site-header--transparent.site-header--scrolled .site-header-inner {
+  border-color: var(--site-line);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 16px 38px -28px rgba(11, 37, 69, 0.4);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.site-header--scrolled:not(.site-header--transparent) .site-header-inner {
+  box-shadow: 0 16px 38px -28px rgba(11, 37, 69, 0.4);
 }
 
 .site-logo-link {
@@ -59,13 +83,13 @@
 .site-logo {
   display: block;
   width: auto;
-  height: 42px;
+  height: 40px;
 }
 
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 38px;
+  gap: 32px;
 }
 
 .site-nav-link {
@@ -99,8 +123,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  height: 46px;
-  padding: 0 22px;
+  height: 44px;
+  padding: 0 20px;
   border: none;
   border-radius: 999px;
   background: var(--site-blue-500);
@@ -126,8 +150,8 @@
   display: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--site-line);
   border-radius: 50%;
   background: #fff;
@@ -136,8 +160,32 @@
 }
 
 .site-nav-burger svg {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
+}
+
+.site-header--dark .site-header-inner {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(11, 37, 69, 0.9);
+  box-shadow: 0 16px 38px -28px rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.site-header--dark.site-header--transparent .site-header-inner {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.site-header--dark.site-header--transparent.site-header--scrolled .site-header-inner {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(11, 37, 69, 0.9);
+  box-shadow: 0 16px 38px -28px rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .site-header--dark .site-nav-link {
@@ -445,12 +493,17 @@
 }
 
 @media (max-width: 960px) {
+  .site-header {
+    padding: 10px 0;
+  }
+
   .site-header-inner {
-    height: 80px;
+    height: 64px;
+    padding: 0 18px;
   }
 
   .site-logo {
-    height: 36px;
+    height: 34px;
   }
 
   .site-nav {
@@ -474,6 +527,24 @@
 @media (max-width: 640px) {
   .site-container {
     width: calc(100% - 40px);
+  }
+
+  .site-header {
+    padding: 8px 0;
+  }
+
+  .site-header-inner {
+    height: 58px;
+    padding: 0 16px;
+  }
+
+  .site-logo {
+    height: 32px;
+  }
+
+  .site-nav-burger {
+    width: 38px;
+    height: 38px;
   }
 
   .site-footer {

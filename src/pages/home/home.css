@@ -18,6 +18,7 @@
   position: relative;
   min-height: 100vh;
   overflow-x: clip;
+  --hp-nav-offset: 96px;
   background: #f6f9fd;
   color: var(--hp-ink);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -177,6 +178,8 @@
 /* ===== HEADER ===== */
 .home-page .hp-hero-wrap {
   position: relative;
+  margin-top: calc(var(--hp-nav-offset) * -1);
+  padding-top: var(--hp-nav-offset);
   overflow: hidden;
   background: linear-gradient(180deg, #fafcff 0%, #f2f7fd 62%, #f6f9fd 100%);
 }
@@ -1920,6 +1923,18 @@
     transform: scale(1.06);
   }
 
+}
+
+@media (max-width: 960px) {
+  .home-page {
+    --hp-nav-offset: 84px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-page {
+    --hp-nav-offset: 74px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -50,8 +50,8 @@ export default function Home() {
 
   return (
     <div className="home-page hp-anim-ready" ref={pageRef}>
+      <Navbar transparent />
       <div className="hp-hero-wrap">
-        <Navbar transparent />
         <div className="hp-container">
           <HeroSection
             stats={stats}
