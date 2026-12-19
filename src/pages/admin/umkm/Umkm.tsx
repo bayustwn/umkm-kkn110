@@ -213,7 +213,7 @@ export default function UmkmAdmin() {
   );
 
   return (
-    <div className="py-10 md:px-0 md:py-[2%] md:px-5">
+    <div className="py-10 md:px-5 md:py-[2%]">
       <div className="flex flex-col md:flex-row justify-between items-center">
         <h1 className="text-2xl font-bold text-gray-800">Kelola UMKM</h1>
         <div className="flex flex-col md:flex-row items-center mt-5 md:mt-0 gap-2">
@@ -375,9 +375,9 @@ export default function UmkmAdmin() {
       />
 
       {showAddCategoryModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center">
+        <div className="fixed inset-0 z-60 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black bg-black/50"
+            className="absolute inset-0 bg-black/50"
             onClick={() => setShowAddCategoryModal(false)}
           />
           <div className="relative bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">

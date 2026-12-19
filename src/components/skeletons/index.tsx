@@ -1,7 +1,7 @@
 export function NewsCardSkeleton() {
   return (
     <div className="w-full flex flex-row gap-5 items-center min-w-0">
-      <div className="h-40 rounded-md w-32 md:w-60 bg-gray-200 animate-pulse flex-shrink-0" />
+      <div className="h-40 rounded-md w-32 md:w-60 bg-gray-200 animate-pulse shrink-0" />
       <div className="flex flex-col gap-2 min-w-0 flex-1">
         <div className="h-4 bg-gray-200 rounded w-20 animate-pulse" />
         <div className="h-5 bg-gray-200 rounded w-3/4 animate-pulse" />
@@ -30,7 +30,7 @@ export function FeaturedNewsSkeleton() {
         {[0, 1].map((i) => (
           <div key={i} className="relative h-90 md:h-full">
             <div className="rounded-lg w-full h-full bg-gray-200 animate-pulse" />
-            <div className="absolute bottom-0 left-0 w-full h-full rounded-lg bg-gradient-to-t from-black/80 to-transparent" />
+            <div className="absolute bottom-0 left-0 w-full h-full rounded-lg bg-linear-to-t from-black/80 to-transparent" />
             <div className="absolute bottom-0 left-0 text-white p-4 md:p-5 flex flex-col">
               <div className="h-4 bg-white/20 rounded w-24 animate-pulse mb-2" />
               <div className="h-8 bg-white/20 rounded w-3/4 animate-pulse mb-2" />
@@ -109,7 +109,7 @@ export function StatsCardSkeleton() {
 export function ListItemSkeleton() {
   return (
     <div className="flex items-start space-x-4">
-      <div className="w-16 h-16 bg-gray-200 rounded-lg animate-pulse flex-shrink-0" />
+      <div className="w-16 h-16 bg-gray-200 rounded-lg animate-pulse shrink-0" />
       <div className="flex-1 min-w-0">
         <div className="h-4 bg-gray-200 rounded w-3/4 animate-pulse mb-2" />
         <div className="h-3 bg-gray-200 rounded w-full animate-pulse mb-2" />

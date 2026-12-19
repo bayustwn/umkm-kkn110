@@ -20,8 +20,8 @@ export default function Login() {
   return (
     <ProtectLogin>
       <div className="login min-h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat">
-        <div className="absolute inset-0 bg-black bg-black/70" />
-        <div className="relative z-10 bg-white bg-opacity-95 backdrop-blur-sm rounded-2xl shadow-2xl p-8 md:p-12 w-full max-w-md mx-4">
+        <div className="absolute inset-0 bg-black/70" />
+        <div className="relative z-10 bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl p-8 md:p-12 w-full max-w-md mx-4">
           <div className="flex flex-col items-center mb-8">
             <h1 className="text-2xl font-bold text-gray-800 mb-2">Admin Login</h1>
             <p className="text-gray-600 text-sm text-center">

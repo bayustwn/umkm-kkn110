@@ -147,10 +147,10 @@ export default function Dashboard() {
                           <img
                             src={news.image}
                             alt={news.title}
-                            className="w-16 h-16 object-cover rounded-lg flex-shrink-0"
+                            className="w-16 h-16 object-cover rounded-lg shrink-0"
                           />
                         ) : (
-                          <div className="w-16 h-16 rounded-lg bg-gray-100 flex-shrink-0" />
+                          <div className="w-16 h-16 rounded-lg bg-gray-100 shrink-0" />
                         )}
                         <div className="flex-1 min-w-0">
                           <h3 className="text-sm font-medium line-clamp-1 text-gray-900 truncate">
@@ -191,10 +191,10 @@ export default function Dashboard() {
                           <img
                             src={umkm.image}
                             alt={umkm.name}
-                            className="w-16 h-16 object-cover rounded-lg flex-shrink-0"
+                            className="w-16 h-16 object-cover rounded-lg shrink-0"
                           />
                         ) : (
-                          <div className="w-16 h-16 rounded-lg bg-gray-100 flex-shrink-0" />
+                          <div className="w-16 h-16 rounded-lg bg-gray-100 shrink-0" />
                         )}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-2">

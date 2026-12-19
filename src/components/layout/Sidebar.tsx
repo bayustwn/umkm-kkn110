@@ -89,7 +89,7 @@ export default function Sidebar() {
   return (
     <>
       {showSettingsModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center">
+        <div className="fixed inset-0 z-60 flex items-center justify-center">
           <div
             className="absolute inset-0 bg-black/50"
             onClick={() => setShowSettingsModal(false)}
@@ -265,7 +265,7 @@ export default function Sidebar() {
       )}
 
       <div
-        className={`bg-white shadow-lg h-full fixed left-0 top-0 z-50 transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 w-64 flex-shrink-0`}
+        className={`bg-white shadow-lg h-full fixed left-0 top-0 z-50 transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 w-64 shrink-0`}
       >
         <div className="p-6 border-b border-gray-200">
           <h1 className="text-xl font-bold text-primary">Admin Panel</h1>

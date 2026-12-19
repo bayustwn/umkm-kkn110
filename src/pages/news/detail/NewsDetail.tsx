@@ -60,7 +60,7 @@ export default function BeritaDetail() {
             ) : (
               <div className="w-full rounded-lg my-5 h-80 md:h-150 bg-gray-100" />
             )}
-            <div className="w-full text-justify whitespace-pre-wrap break-words leading-relaxed">
+            <div className="w-full text-justify whitespace-pre-wrap wrap-break-word leading-relaxed">
               {news.content}
             </div>
           </div>
@@ -92,7 +92,7 @@ export default function BeritaDetail() {
                   </div>
                 </div>
               ))}
-              <div className="w-fit flex flex-row w-full mt-3 md:mt-1 justify-center">
+              <div className="flex flex-row w-full mt-3 md:mt-1 justify-center">
                 <button
                   type="button"
                   onClick={goToNews}

@@ -9,7 +9,7 @@ interface StepIndicatorProps {
 
 export default function StepIndicator({ steps, currentStep }: StepIndicatorProps) {
   return (
-    <div className="flex flex-row md:px-20 justify-center items-center justify-between my-10">
+    <div className="flex flex-row md:px-20 items-center justify-between my-10">
       {steps.map((s, i, arr) => (
         <span key={i} className="contents">
           <div className="flex flex-col items-center z-10">

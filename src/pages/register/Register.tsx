@@ -159,7 +159,7 @@ export default function Register() {
                     <input
                       type="text"
                       placeholder="Nama UMKM anda"
-                      className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full mt-1"
+                      className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full"
                       value={umkmData.nama}
                       onChange={(e) => setUmkmData((d) => ({ ...d, nama: e.target.value }))}
                       maxLength={100}
@@ -174,7 +174,7 @@ export default function Register() {
                       inputMode="numeric"
                       pattern="[0-9]*"
                       placeholder="No telepon bisnis UMKM anda"
-                      className="input mt-2 focus:border-primary outline-none border rounded-lg px-4 py-2 w-full mt-1"
+                      className="input mt-2 focus:border-primary outline-none border rounded-lg px-4 py-2 w-full"
                       value={umkmData.telp}
                       onChange={(e) => {
                         const value = e.target.value.replace(/[^0-9]/g, '');
@@ -216,7 +216,7 @@ export default function Register() {
               )}
               {step === 2 && (
                 <div className="flex flex-col gap-4">
-                  <label className="block flex flex-col gap-1">
+                  <label className="flex flex-col gap-1">
                     <span className="font-semibold text-lg">Alamat UMKM</span>
                     <input
                       placeholder="Alamat bisnis anda"
@@ -390,7 +390,7 @@ export default function Register() {
                 </div>
               ))}
             </div>
-            <div className="w-fit flex flex-row w-full mt-5 justify-center">
+            <div className="flex flex-row w-full mt-5 justify-center">
               <button
                 type="button"
                 onClick={goToUmkm}

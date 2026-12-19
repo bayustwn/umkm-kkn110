@@ -108,7 +108,7 @@ export default function AddUmkm() {
                 <input
                   type="text"
                   placeholder="Nama UMKM"
-                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full mt-1"
+                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full"
                   value={umkmData.nama}
                   onChange={(e) => setUmkmData((d) => ({ ...d, nama: e.target.value }))}
                   maxLength={100}
@@ -123,7 +123,7 @@ export default function AddUmkm() {
                   inputMode="numeric"
                   pattern="[0-9]*"
                   placeholder="Nomor telepon"
-                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full mt-1"
+                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full"
                   value={umkmData.telp}
                   onChange={(e) => {
                     const value = e.target.value.replace(/[^0-9]/g, '');
@@ -138,7 +138,7 @@ export default function AddUmkm() {
                 <span className="font-semibold text-lg">Deskripsi UMKM</span>
                 <textarea
                   placeholder="Deskripsi UMKM anda"
-                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full mt-1 h-32 resize-none"
+                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full h-32 resize-none"
                   value={umkmData.deskripsi}
                   onChange={(e) => setUmkmData((d) => ({ ...d, deskripsi: e.target.value }))}
                   maxLength={191}
@@ -149,7 +149,7 @@ export default function AddUmkm() {
               <label className="block mt-2 md:mt-5">
                 <span className="font-semibold text-lg">Kategori</span>
                 <select
-                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full mt-1"
+                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full"
                   value={umkmData.kategori}
                   onChange={(e) => setUmkmData((d) => ({ ...d, kategori: e.target.value }))}
                   required
@@ -187,7 +187,7 @@ export default function AddUmkm() {
                 <span className="font-semibold text-lg">Alamat UMKM</span>
                 <textarea
                   placeholder="Alamat lengkap UMKM"
-                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full mt-1 h-32 resize-none"
+                  className="focus:border-primary input mt-2 outline-none border rounded-lg px-4 py-2 w-full h-32 resize-none"
                   value={umkmData.alamat}
                   onChange={(e) => setUmkmData((d) => ({ ...d, alamat: e.target.value }))}
                   maxLength={191}

@@ -52,18 +52,18 @@ export default function AdminNewsPage() {
       {item.image ? (
         <img
           src={item.image}
-          className="h-40 rounded-md w-32 md:w-60 object-cover flex-shrink-0"
+          className="h-40 rounded-md w-32 md:w-60 object-cover shrink-0"
           alt={item.title}
         />
       ) : (
-        <div className="h-40 rounded-md w-32 md:w-60 bg-gray-100 flex-shrink-0" />
+        <div className="h-40 rounded-md w-32 md:w-60 bg-gray-100 shrink-0" />
       )}
       <div className="flex flex-col gap-2 min-w-0 flex-1">
         <p className="text-sm">{formatDate(item.created_at)}</p>
-        <h1 className="font-bold text-md md:text-lg line-clamp-1 break-words w-full">
+        <h1 className="font-bold text-md md:text-lg line-clamp-1 wrap-break-word w-full">
           {item.title}
         </h1>
-        <p className="md:text-md text-sm line-clamp-2 break-words w-full">{item.content}</p>
+        <p className="md:text-md text-sm line-clamp-2 wrap-break-word w-full">{item.content}</p>
         <div className="flex gap-2 mt-2">
           <button
             onClick={() => setNewsToDelete(item)}
@@ -168,7 +168,7 @@ export default function AdminNewsPage() {
       </div>
 
       {!isFiltering && news.length > page * perPage && (
-        <div className="w-fit flex flex-row w-full mt-8 justify-center">
+        <div className="flex flex-row w-full mt-8 justify-center">
           <button
             className="border cursor-pointer hover:scale-105 transition-all py-2 px-5 rounded-full"
             onClick={() => setPage(page + 1)}
