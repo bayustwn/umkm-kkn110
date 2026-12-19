@@ -6,6 +6,7 @@ import { NewsGridSkeleton } from '@/components/skeletons';
 import DateFilterModal from '@/components/ui/DateFilterModal';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import { formatDate, toLocalDateKey } from '@/utils/formatDate';
+import { getNewsText } from '@/utils/newsContent';
 import type { News } from '@/types';
 
 export default function AdminNewsPage() {
@@ -63,7 +64,9 @@ export default function AdminNewsPage() {
         <h1 className="font-bold text-md md:text-lg line-clamp-1 wrap-break-word w-full">
           {item.title}
         </h1>
-        <p className="md:text-md text-sm line-clamp-2 wrap-break-word w-full">{item.content}</p>
+        <p className="md:text-md text-sm line-clamp-2 wrap-break-word w-full">
+          {getNewsText(item.content)}
+        </p>
         <div className="flex gap-2 mt-2">
           <button
             onClick={() => setNewsToDelete(item)}

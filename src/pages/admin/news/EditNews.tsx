@@ -1,10 +1,17 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useNewsById, useUpdateNews } from '@/hooks/useNews';
 import { FullPageLoader } from '@/components/skeletons';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import ImageUpload from '@/components/ui/ImageUpload';
+import RichTextEditor from '@/components/ui/RichTextEditor';
+import {
+  MAX_NEWS_CONTENT_LENGTH,
+  getNewsText,
+  newsContentToHtml,
+  sanitizeNewsHtml,
+} from '@/utils/newsContent';
 
 export default function EditNews() {
   const navigate = useNavigate();
@@ -14,7 +21,6 @@ export default function EditNews() {
 
   const [formData, setFormData] = useState({ image: null as File | null, title: '', content: '' });
   const [currentImage, setCurrentImage] = useState('');
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (news) {
@@ -23,14 +29,7 @@ export default function EditNews() {
     }
   }, [news]);
 
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
-    }
-  }, [formData.content]);
-
-  const canSubmit = () => formData.title.trim() && formData.content.trim();
+  const canSubmit = () => Boolean(formData.title.trim() && getNewsText(formData.content));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,10 +38,20 @@ export default function EditNews() {
       return;
     }
 
+    const content = sanitizeNewsHtml(newsContentToHtml(formData.content));
+    if (!getNewsText(content)) {
+      toast.error('Konten berita wajib diisi');
+      return;
+    }
+    if (content.length > MAX_NEWS_CONTENT_LENGTH) {
+      toast.error('Konten berita maksimal 20.000 karakter');
+      return;
+    }
+
     const data = new FormData();
     if (formData.image) data.append('image', formData.image);
     data.append('title', formData.title);
-    data.append('content', formData.content);
+    data.append('content', content);
 
     updateNews.mutate({ id: id!, formData: data }, { onSuccess: () => navigate('/admin/berita') });
   };
@@ -98,15 +107,27 @@ export default function EditNews() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Konten Berita *</label>
-            <textarea
-              ref={textareaRef}
+            <label
+              htmlFor="news-content"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
+              Konten Berita *
+            </label>
+            <RichTextEditor
+              id="news-content"
               value={formData.content}
-              onChange={(e) => setFormData((d) => ({ ...d, content: e.target.value }))}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all resize-none overflow-hidden"
-              placeholder="Masukkan konten berita..."
-              maxLength={20000}
+              onChange={(content) => setFormData((d) => ({ ...d, content }))}
             />
+            <p
+              className={`mt-2 text-right text-xs ${
+                formData.content.length > MAX_NEWS_CONTENT_LENGTH
+                  ? 'text-red-500'
+                  : 'text-gray-400'
+              }`}
+            >
+              {formData.content.length.toLocaleString('id-ID')} /{' '}
+              {MAX_NEWS_CONTENT_LENGTH.toLocaleString('id-ID')} karakter
+            </p>
           </div>
           <div className="flex gap-2 pt-2">
             <button

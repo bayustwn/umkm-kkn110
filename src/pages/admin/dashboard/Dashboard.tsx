@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useNews } from '@/hooks/useNews';
 import { useUmkmAdmin } from '@/hooks/useUmkm';
 import { formatDate } from '@/utils/formatDate';
+import { getNewsText } from '@/utils/newsContent';
 import { StatsCardSkeleton, SectionSkeleton } from '@/components/skeletons';
 
 interface StatsCardProps {
@@ -156,7 +157,9 @@ export default function Dashboard() {
                           <h3 className="text-sm font-medium line-clamp-1 text-gray-900 truncate">
                             {news.title}
                           </h3>
-                          <p className="text-sm text-gray-500 mt-1 line-clamp-1">{news.content}</p>
+                          <p className="text-sm text-gray-500 mt-1 line-clamp-1">
+                            {getNewsText(news.content)}
+                          </p>
                           <p className="text-xs text-gray-400 mt-2">
                             {news.created_at ? formatDate(news.created_at) : '-'}
                           </p>

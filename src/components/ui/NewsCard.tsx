@@ -1,4 +1,5 @@
 import { formatDate } from '@/utils/formatDate';
+import { getNewsText } from '@/utils/newsContent';
 
 interface NewsCardProps {
   id: string;
@@ -31,7 +32,9 @@ export default function NewsCard({
       <div className="flex flex-col gap-2 min-w-0 flex-1">
         <p className="text-sm">{formatDate(createdAt)}</p>
         <h1 className="font-bold text-md md:text-lg line-clamp-1 wrap-break-word w-full">{title}</h1>
-        <p className="md:text-md text-sm line-clamp-2 wrap-break-word w-full">{content}</p>
+        <p className="md:text-md text-sm line-clamp-2 wrap-break-word w-full">
+          {getNewsText(content)}
+        </p>
         <button
           type="button"
           onClick={() => onNavigate(id)}

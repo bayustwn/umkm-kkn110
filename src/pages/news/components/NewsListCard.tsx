@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { News } from '@/types';
 import { formatDate } from '@/utils/formatDate';
+import { getNewsText } from '@/utils/newsContent';
 import { getReadingTime } from '@/utils/readingTime';
 import { ArrowRightIcon, CalendarIcon } from '@/components/icons';
 import { newsRevealDelay } from '../utils';
@@ -35,7 +36,7 @@ export default function NewsListCard({ news, delayMs = 0 }: NewsListCardProps) {
           <span>{formatDate(news.created_at)}</span>
           <span>· {getReadingTime(news.content)} menit baca</span>
         </div>
-        <p>{news.content}</p>
+        <p>{getNewsText(news.content)}</p>
         <div className="news-card-foot">
           <span className="news-read">Baca selengkapnya</span>
           <span className="news-arrow news-arrow-soft" aria-hidden="true">

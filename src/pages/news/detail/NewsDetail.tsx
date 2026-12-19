@@ -6,6 +6,7 @@ import { useNewsById, useOtherNews } from '@/hooks/useNews';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { formatDate } from '@/utils/formatDate';
 import { getReadingTime } from '@/utils/readingTime';
+import { newsContentToHtml, sanitizeNewsHtml } from '@/utils/newsContent';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -20,13 +21,6 @@ import '../news.css';
 import './news-detail.css';
 
 const REVEAL_OPTIONS = { selector: '[data-news-reveal]' } as const;
-
-function getParagraphs(content: string): string[] {
-  return content
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
-}
 
 interface RelatedNewsItemProps {
   news: News;
@@ -66,8 +60,8 @@ function NewsDetailContent({
   otherNews: News[];
   otherLoading: boolean;
 }) {
-  const paragraphs = getParagraphs(news.content);
   const readingTime = getReadingTime(news.content);
+  const contentHtml = sanitizeNewsHtml(newsContentToHtml(news.content));
 
   return (
     <main className="newsd-main">
@@ -78,30 +72,28 @@ function NewsDetailContent({
             Kembali ke Berita
           </Link>
 
-          <div className="newsd-hero-grid">
-            <div className="newsd-hero-copy" data-news-reveal>
-              <span className="news-chip news-chip-soft">Berita</span>
-              <h1>{news.title}</h1>
-              <div className="newsd-hero-meta">
-                <span>
-                  <CalendarIcon />
-                  {formatDate(news.created_at)}
-                </span>
-                <span className="newsd-meta-dot" aria-hidden="true" />
-                <span>{readingTime} menit baca</span>
-              </div>
+          <header className="newsd-head" data-news-reveal>
+            <span className="news-chip news-chip-soft">Berita</span>
+            <h1>{news.title}</h1>
+            <div className="newsd-hero-meta">
+              <span>
+                <CalendarIcon />
+                {formatDate(news.created_at)}
+              </span>
+              <span className="newsd-meta-dot" aria-hidden="true" />
+              <span>{readingTime} menit baca</span>
             </div>
+          </header>
 
-            <div className="newsd-hero-media" data-news-reveal style={newsRevealDelay(120)}>
-              {news.image ? (
-                <img src={news.image} alt={news.title} />
-              ) : (
-                <div className="newsd-hero-empty">
-                  <NewsIcon />
-                  <span>Berita Manukan Wetan</span>
-                </div>
-              )}
-            </div>
+          <div className="newsd-cover" data-news-reveal style={newsRevealDelay(120)}>
+            {news.image ? (
+              <img src={news.image} alt={news.title} />
+            ) : (
+              <div className="newsd-hero-empty">
+                <NewsIcon />
+                <span>Berita Manukan Wetan</span>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -109,13 +101,12 @@ function NewsDetailContent({
       <div className="site-container newsd-content">
         <div className="newsd-layout">
           <article className="newsd-article" data-news-reveal>
-            <div className="newsd-article-body">
-              {paragraphs.length > 0 ? (
-                paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
-              ) : (
-                <p>Konten berita belum tersedia.</p>
-              )}
-            </div>
+            <div
+              className="newsd-article-body"
+              dangerouslySetInnerHTML={{
+                __html: contentHtml || '<p>Konten berita belum tersedia.</p>',
+              }}
+            />
 
             <div className="newsd-article-foot">
               <Link to="/berita" className="newsd-foot-link">

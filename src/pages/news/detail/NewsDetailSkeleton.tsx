@@ -5,19 +5,17 @@ export default function NewsDetailSkeleton() {
         <div className="site-container newsd-hero-inner">
           <div className="news-skel newsd-skel-back" />
 
-          <div className="newsd-hero-grid">
-            <div>
-              <div className="news-skel newsd-skel-chip" />
-              <div className="news-skel newsd-skel-title" />
-              <div className="news-skel newsd-skel-title newsd-skel-title-short" />
-              <div className="newsd-skel-meta">
-                <div className="news-skel newsd-skel-meta-row" />
-                <div className="news-skel newsd-skel-meta-row newsd-skel-meta-row-short" />
-              </div>
+          <div className="newsd-head">
+            <div className="news-skel newsd-skel-chip" />
+            <div className="news-skel newsd-skel-title" />
+            <div className="news-skel newsd-skel-title newsd-skel-title-short" />
+            <div className="newsd-skel-meta">
+              <div className="news-skel newsd-skel-meta-row" />
+              <div className="news-skel newsd-skel-meta-row newsd-skel-meta-row-short" />
             </div>
-
-            <div className="news-skel newsd-skel-media" />
           </div>
+
+          <div className="news-skel newsd-skel-cover" />
         </div>
       </section>
 

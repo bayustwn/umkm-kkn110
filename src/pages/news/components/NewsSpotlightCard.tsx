@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { News } from '@/types';
 import { formatDate } from '@/utils/formatDate';
+import { getNewsText } from '@/utils/newsContent';
 import { getReadingTime } from '@/utils/readingTime';
 import { ArrowUpRightIcon, CalendarIcon } from '@/components/icons';
 import { newsRevealDelay } from '../utils';
@@ -33,7 +34,7 @@ export default function NewsSpotlightCard({
       <div className="news-spotlight-content">
         <span className="news-chip news-chip-white">{badge}</span>
         <h3>{news.title}</h3>
-        <p>{news.content}</p>
+        <p>{getNewsText(news.content)}</p>
         <div className="news-meta news-meta-light">
           <CalendarIcon />
           <span>{formatDate(news.created_at)}</span>

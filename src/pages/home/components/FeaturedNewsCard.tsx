@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { News } from '@/types';
 import { formatDate } from '@/utils/formatDate';
+import { getNewsText } from '@/utils/newsContent';
 import { getReadingTime } from '@/utils/readingTime';
 import { ArrowUpRightIcon, CalendarIcon } from '@/components/icons';
 
@@ -24,7 +25,7 @@ export default function FeaturedNewsCard({ news }: FeaturedNewsCardProps) {
       <div className="hp-featured-content">
         <span className="hp-chip hp-chip-white">Terbaru</span>
         <h3>{news.title}</h3>
-        <p>{news.content}</p>
+        <p>{getNewsText(news.content)}</p>
         <div className="hp-news-meta">
           <CalendarIcon />
           {formatDate(news.created_at)}
