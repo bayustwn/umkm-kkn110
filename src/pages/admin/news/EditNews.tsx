@@ -4,7 +4,7 @@ import {
   ADMIN_BTN_PRIMARY_CLASS,
   ADMIN_PAGE_CLASS,
 } from '@/components/admin/styles';
-import { FullPageLoader } from '@/components/skeletons';
+import { AdminFormSkeleton } from '@/components/skeletons';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import { useNewsById, useUpdateNews } from '@/hooks/useNews';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -17,7 +17,14 @@ export default function EditNews() {
   const { data: news, isLoading: loadingNews, isError } = useNewsById(id);
   const updateNews = useUpdateNews();
 
-  if (loadingNews) return <FullPageLoader message="Memuat data berita..." />;
+  if (loadingNews) {
+    return (
+      <div className={ADMIN_PAGE_CLASS}>
+        <AdminPageHeader title="Edit Berita" description="Edit berita yang sudah ada" />
+        <AdminFormSkeleton />
+      </div>
+    );
+  }
 
   if (isError || !news) {
     return (

@@ -1,5 +1,3 @@
-import { LoaderCircle } from 'lucide-react';
-
 function SkeletonBar({ className }: { className: string }) {
   return <div className={`animate-pulse motion-reduce:animate-none rounded-lg bg-site-skeleton ${className}`} />;
 }
@@ -120,19 +118,25 @@ export function SectionSkeleton() {
   );
 }
 
-export function FullPageLoader({ message = 'Memuat data...' }: { message?: string }) {
+export function AdminFormSkeleton() {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-site-surface"
+      className="rounded-2xl border border-site-line bg-white p-5 md:p-6"
       role="status"
       aria-live="polite"
+      aria-label="Memuat data formulir"
     >
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-site-line bg-white px-8 py-7 shadow-[0_24px_54px_-36px_--alpha(var(--color-site-navy)/45%)]">
-        <LoaderCircle
-          className="h-10 w-10 animate-spin text-site-blue-500 motion-reduce:[animation-duration:2.4s]"
-          aria-hidden="true"
-        />
-        <p className="text-sm font-semibold text-site-slate">{message}</p>
+      <div className="space-y-5">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="space-y-2">
+            <SkeletonBar className="h-4 w-28" />
+            <SkeletonBar className="h-11 w-full rounded-xl" />
+          </div>
+        ))}
+        <div className="flex items-center gap-3">
+          <SkeletonBar className="h-11 w-32 rounded-full" />
+          <SkeletonBar className="h-11 w-24 rounded-full" />
+        </div>
       </div>
     </div>
   );

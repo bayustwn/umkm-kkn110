@@ -7,7 +7,7 @@ import {
   ADMIN_BTN_PRIMARY_CLASS,
   ADMIN_PAGE_CLASS,
 } from '@/components/admin/styles';
-import { FullPageLoader } from '@/components/skeletons';
+import { AdminFormSkeleton } from '@/components/skeletons';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import { umkmApi } from '@/api/umkmApi';
 import { useCategories, useUmkmByIdAdmin } from '@/hooks/useUmkm';
@@ -115,7 +115,17 @@ export default function EditUmkm() {
     }
   };
 
-  if (isLoadingData) return <FullPageLoader message="Memuat data UMKM..." />;
+  if (isLoadingData) {
+    return (
+      <div className={ADMIN_PAGE_CLASS}>
+        <AdminPageHeader
+          title="Edit UMKM"
+          description="Perbarui data UMKM yang sudah ada"
+        />
+        <AdminFormSkeleton />
+      </div>
+    );
+  }
 
   if (isErrorData || !umkmDetail || !initialData) {
     return (
