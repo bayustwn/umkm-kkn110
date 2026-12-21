@@ -69,10 +69,10 @@ export default function PhoneInput({
   return (
     <div className="flex w-full min-w-0 flex-col gap-1.5">
       <div
-        className={`flex w-full min-w-0 cursor-text overflow-hidden rounded-xl border bg-[#fbfdff] transition-[border-color,background-color,box-shadow] duration-200 focus-within:bg-white focus-within:ring-4 ${
+        className={`flex w-full min-w-0 cursor-text overflow-hidden rounded-xl border bg-site-surface-soft transition-[border-color,background-color,box-shadow] duration-200 focus-within:bg-white focus-within:ring-4 ${
           showError
             ? 'border-site-red/55 focus-within:border-site-red focus-within:ring-site-red/15'
-            : 'border-[#d6e3f2] hover:border-[#b9cde4] focus-within:border-site-blue-500 focus-within:ring-site-blue-500/15'
+            : 'border-site-line-strong hover:border-site-line-hover focus-within:border-site-blue-500 focus-within:ring-site-blue-500/15'
         } ${className}`}
         onClick={() => inputRef.current?.focus()}
       >
@@ -95,7 +95,7 @@ export default function PhoneInput({
           value={nationalNumber}
           onChange={handleChange}
           onBlur={() => setTouched(true)}
-          className="min-w-0 flex-1 bg-transparent px-3.5 py-[11px] text-sm leading-[1.45] text-site-navy outline-none placeholder:text-[#9fb0c3]"
+          className="min-w-0 flex-1 bg-transparent px-3.5 py-[11px] text-sm leading-[1.45] text-site-navy outline-none placeholder:text-site-muted-light"
         />
       </div>
       {showError && errorMessage && (

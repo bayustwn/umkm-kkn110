@@ -7,7 +7,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node tests/e2e/test-site-ui.mjs && node tests/e2e/test-umkm-ui.mjs && node tests/e2e/test-cart.mjs && node tests/e2e/test-admin-ui.mjs",
+    "test:e2e:site": "node tests/e2e/test-site-ui.mjs",
+    "test:e2e:umkm": "node tests/e2e/test-umkm-ui.mjs",
+    "test:e2e:cart": "node tests/e2e/test-cart.mjs",
+    "test:e2e:admin": "node tests/e2e/test-admin-ui.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.11",
@@ -37,6 +44,7 @@
     "globals": "^16.3.0",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.35.1",
-    "vite": "^7.0.4"
+    "vite": "^7.0.4",
+    "vitest": "^5.1.2"
   }
 }

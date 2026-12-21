@@ -1,45 +1,119 @@
-import { useState } from 'react';
-import useNavigation from '@/hooks/useNavigation';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { Filter as FilterLucide, Plus } from 'lucide-react';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import AdminSearchField from '@/components/admin/AdminSearchField';
+import Modal from '@/components/admin/Modal';
 import {
-  useUmkmAdmin,
-  useCategories,
-  useDeleteUmkm,
-  useApproveUmkm,
-  useCreateCategory,
-  useDeleteCategory,
-} from '@/hooks/useUmkm';
+  ADMIN_BTN_PRIMARY_CLASS,
+  ADMIN_BTN_SECONDARY_CLASS,
+  ADMIN_ICON_BTN_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_PAGE_CLASS,
+  ADMIN_SELECT_CLASS,
+} from '@/components/admin/styles';
 import { CategorySkeleton, UmkmCardSkeleton } from '@/components/skeletons';
 import ConfirmModal from '@/components/ui/ConfirmModal';
-import { formatRupiah } from '@/utils/formatRupiah';
+import {
+  useApproveUmkm,
+  useCategories,
+  useCreateCategory,
+  useDeleteCategory,
+  useDeleteUmkm,
+  useUmkmAdmin,
+} from '@/hooks/useUmkm';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import useNavigation from '@/hooks/useNavigation';
+import { prefersReducedMotion } from '@/utils/motion';
+import { getListParam, setListParam, setSearchParam } from '@/utils/queryParams';
 import type { AdminUmkmItem, Category } from '@/types';
+import CategoryFilter from './CategoryFilter';
+import UmkmAdminCard from './UmkmAdminCard';
+
+type StatusFilter = 'all' | 'active' | 'pending';
+
+const QUERY_KEYS = {
+  search: 'q',
+  categories: 'kategori',
+  status: 'status',
+} as const;
+
+function parseStatus(value: string | null): StatusFilter {
+  return value === 'active' || value === 'pending' ? value : 'all';
+}
 
 export default function UmkmAdmin() {
-  const [showModal, setShowModal] = useState(false);
+  usePageMeta('Kelola UMKM');
   const { goToUmkmDetail } = useNavigation();
   const navigate = useNavigate();
   const { data: umkm = [], isLoading: umkmLoading } = useUmkmAdmin();
-  const { data: category = [], isLoading: catLoading } = useCategories();
+  const { data: categories = [], isLoading: catLoading } = useCategories();
   const deleteUmkm = useDeleteUmkm();
   const approveUmkm = useApproveUmkm();
   const createCategory = useCreateCategory();
   const deleteCategory = useDeleteCategory();
 
-  const isLoading = umkmLoading || catLoading;
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
-  const [search, setSearch] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get(QUERY_KEYS.search) ?? '';
+  const selectedCategories = useMemo(
+    () => getListParam(searchParams, QUERY_KEYS.categories),
+    [searchParams],
+  );
+  const selectedStatus = parseStatus(searchParams.get(QUERY_KEYS.status));
+
+  const [showModal, setShowModal] = useState(false);
   const [umkmToDelete, setUmkmToDelete] = useState<AdminUmkmItem | null>(null);
   const [umkmToApprove, setUmkmToApprove] = useState<AdminUmkmItem | null>(null);
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
+  const categoryInputRef = useRef<HTMLInputElement>(null);
+
+  const updateQuery = useCallback(
+    (
+      patch: { search?: string; categories?: string[]; status?: StatusFilter },
+      options?: { replace?: boolean },
+    ) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (patch.search !== undefined) {
+            setSearchParam(next, QUERY_KEYS.search, patch.search);
+          }
+          if (patch.categories !== undefined) {
+            setListParam(next, QUERY_KEYS.categories, patch.categories);
+          }
+          if (patch.status !== undefined) {
+            if (patch.status === 'all') next.delete(QUERY_KEYS.status);
+            else next.set(QUERY_KEYS.status, patch.status);
+          }
+          return next;
+        },
+        options,
+      );
+    },
+    [setSearchParams],
+  );
+
+  // Buang kategori dari URL yang sudah tidak ada di daftar kategori API.
+  useEffect(() => {
+    if (catLoading || categories.length === 0) return;
+    const valid = selectedCategories.filter((name) =>
+      categories.some((category) => category.name === name),
+    );
+    if (valid.length !== selectedCategories.length) {
+      updateQuery({ categories: valid }, { replace: true });
+    }
+  }, [catLoading, categories, selectedCategories, updateQuery]);
+
+  const isLoading = umkmLoading || catLoading;
 
   const handleCategoryChange = (cat: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat],
-    );
+    const next = selectedCategories.includes(cat)
+      ? selectedCategories.filter((item) => item !== cat)
+      : [...selectedCategories, cat];
+    updateQuery({ categories: next });
   };
 
   const normalizedSearch = search.trim().toLowerCase();
@@ -56,252 +130,164 @@ export default function UmkmAdmin() {
 
   const handleApply = () => {
     setShowModal(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  };
+
+  const closeAddCategoryModal = () => {
+    setShowAddCategoryModal(false);
+    setNewCategoryName('');
   };
 
   const handleAddCategory = () => {
-    if (!newCategoryName.trim()) {
+    const name = newCategoryName.trim();
+    if (!name) {
       toast.error('Nama kategori tidak boleh kosong');
       return;
     }
-    createCategory.mutate(newCategoryName.trim(), {
+    createCategory.mutate(name, {
       onSuccess: () => {
-        setNewCategoryName('');
-        setShowAddCategoryModal(false);
+        closeAddCategoryModal();
       },
     });
   };
 
-  const CategoryCheckboxes = ({ mobile = false }: { mobile?: boolean }) => (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-row gap-2 items-center">
-        <input
-          className="w-4 h-4 accent-primary"
-          type="checkbox"
-          checked={selectedCategories.length === 0}
-          onChange={() => setSelectedCategories([])}
-        />
-        <p>Semua</p>
-      </div>
-      {category.map((cat) => (
-        <div key={cat.id} className="flex flex-row gap-2 items-center justify-between">
-          <div className="flex flex-row gap-2 items-center">
-            <input
-              className="w-4 h-4 accent-primary"
-              type="checkbox"
-              checked={selectedCategories.includes(cat.name)}
-              onChange={() => handleCategoryChange(cat.name)}
-            />
-            <p>{cat.name}</p>
-          </div>
-          <button
-            onClick={() => setCategoryToDelete(cat)}
-            className="text-red-500 hover:text-red-700 transition-colors cursor-pointer text-sm"
-            title="Hapus kategori"
-          >
-            ✕
-          </button>
-        </div>
-      ))}
-      <button
-        onClick={() => {
-          if (mobile) setShowModal(false);
-          setShowAddCategoryModal(true);
-        }}
-        className="mt-4 w-fit bg-primary text-white py-1 px-3 rounded-full hover:bg-primary/90 transition-colors text-sm font-medium"
-      >
-        + Tambah
-      </button>
-      {mobile && (
-        <button
-          onClick={handleApply}
-          className="mt-6 w-full bg-primary text-white py-2 rounded-full font-semibold"
-        >
-          Terapkan
-        </button>
-      )}
-    </div>
-  );
+  const handleView = (item: AdminUmkmItem) => {
+    if (item.status === 'active') goToUmkmDetail(item.id);
+    else navigate(`/admin/umkm/edit/${item.id}`);
+  };
 
-  const renderUmkmCard = (item: AdminUmkmItem) => (
-    <div key={item.id} className="mt-5 flex w-full flex-col gap-2 mb-3 md:mb-0 bg-white rounded-md">
-      <div className="relative">
-        {item.image ? (
-          <img src={item.image} alt={item.name} className="w-full h-60 object-cover rounded-md" />
-        ) : (
-          <div className="w-full h-60 rounded-md bg-gray-100 flex items-center justify-center text-gray-400 text-sm">
-            Belum ada foto
-          </div>
-        )}
-        <div className="absolute top-3 left-3 justify-center bg-primary w-fit px-4 text-white border border-primary text-sm py-1 rounded-full">
-          <p>{item.category}</p>
-        </div>
-      </div>
-      <div
-        className={`w-fit px-3 text-white border text-xs py-1 rounded-full mb-2 ${item.status === 'active' ? 'bg-green-500 border-green-500' : 'bg-yellow-500 border-yellow-500'}`}
-      >
-        <p>{item.status === 'active' ? 'Aktif' : 'Pending'}</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <p className="text-xs text-gray-500 font-mono">ID: {item.id}</p>
-        <button
-          onClick={() => {
-            navigator.clipboard.writeText(item.id);
-            toast.success('ID berhasil disalin!');
-          }}
-          className="text-xs text-primary hover:text-primary/80 transition-colors cursor-pointer"
-          title="Salin ID"
-        >
-          📋
-        </button>
-      </div>
-      <h1 className="font-bold text-lg line-clamp-1">{item.name}</h1>
-      <p className="line-clamp-2 text-sm">{item.description}</p>
-      <div>
-        <div className="my-4">
-          <div className="flex flex-row gap-2 items-center">
-            <img src="/icons/location.svg" alt="location" className="w-4 h-4" />
-            <p className="text-sm line-clamp-1">{item.address}</p>
-          </div>
-          <div className="flex flex-row gap-2 mt-3 items-center">
-            <img src="/icons/product.svg" alt="product" className="w-4 h-4" />
-            <p className="text-sm">{item.productCount} Produk</p>
-          </div>
-        </div>
-        <div className="mt-5 flex flex-row items-center justify-between">
-          <div className="flex flex-col items-start">
-            <p className="text-sm">{item.lowestPrice !== null ? 'Mulai dari' : 'Harga'}</p>
-            <p className="text-lg font-bold">
-              {item.lowestPrice !== null ? formatRupiah(item.lowestPrice) : 'Belum ada produk'}
-            </p>
-          </div>
-          <div className="flex gap-2 mt-2">
-            <button
-              onClick={() => setUmkmToDelete(item)}
-              className="text-sm font-medium text-red-600 transition-colors cursor-pointer"
-            >
-              Hapus
-            </button>
-            <button
-              onClick={() => navigate(`/admin/umkm/edit/${item.id}`)}
-              className="text-sm font-medium text-primary transition-colors cursor-pointer"
-            >
-              Edit
-            </button>
-            {item.status === 'pending' && (
-              <button
-                onClick={() => setUmkmToApprove(item)}
-                className="text-sm font-medium text-green-600 transition-colors cursor-pointer"
-              >
-                Setujui
-              </button>
-            )}
-            <button
-              onClick={() =>
-                item.status === 'active'
-                  ? goToUmkmDetail(item.id)
-                  : navigate(`/admin/umkm/edit/${item.id}`)
-              }
-              className="text-sm font-medium text-primary hover:text-primary/80 transition-colors cursor-pointer"
-            >
-              Lihat →
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  const activeFilterCount = selectedCategories.length + (selectedStatus === 'all' ? 0 : 1);
 
   return (
-    <div className="py-10 md:px-5 md:py-[2%]">
-      <div className="flex flex-col md:flex-row justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-800">Kelola UMKM</h1>
-        <div className="flex flex-col md:flex-row items-center mt-5 md:mt-0 gap-2">
-          <div>
-            <div className="flex items-center border rounded-full px-1 py-1 w-full max-w-lg bg-white shadow-sm">
-              <input
-                type="text"
-                placeholder="Cari nama atau ID UMKM..."
-                className="outline-none pl-4 border-none bg-transparent w-full"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <img src="/icons/search.svg" alt="search" className="w-8 h-8 ml-2" />
-            </div>
-          </div>
-          <div className="flex-row flex gap-2 items-center">
+    <div className={ADMIN_PAGE_CLASS}>
+      <AdminPageHeader
+        title="Kelola UMKM"
+        actions={
+          <>
+            <AdminSearchField
+              value={search}
+              onChange={(value) => updateQuery({ search: value }, { replace: true })}
+              placeholder="Cari nama atau ID UMKM..."
+              ariaLabel="Cari nama atau ID UMKM"
+            />
             <select
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-full hover:bg-gray-50 transition-colors outline-none"
+              onChange={(event) =>
+                updateQuery({ status: parseStatus(event.target.value) })
+              }
+              aria-label="Filter status UMKM"
+              className={`${ADMIN_SELECT_CLASS} h-10 w-auto py-0`}
             >
               <option value="all">Semua Status</option>
               <option value="active">Aktif</option>
               <option value="pending">Pending</option>
             </select>
             <button
+              type="button"
               onClick={() => navigate('/admin/umkm/tambah')}
-              className="bg-primary hover:bg-primary/80 text-white p-2 rounded-full transition-colors"
+              className={ADMIN_ICON_BTN_CLASS}
+              aria-label="Tambah UMKM"
+              title="Tambah UMKM"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
+              <Plus />
             </button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <div className="flex flex-col md:flex-row gap-5 mt-10">
+      <div className="mt-6 flex flex-col gap-5 md:flex-row">
         {isLoading ? (
           <CategorySkeleton />
         ) : (
-          <div className="w-[15%] hidden md:block md:sticky md:top-5 h-fit">
-            <h1 className="font-semibold text-lg mb-5">Pilih Kategori</h1>
-            <CategoryCheckboxes />
-          </div>
+          <aside className="hidden h-fit w-[15%] min-w-[170px] shrink-0 md:sticky md:top-5 md:block">
+            <h2 className="mb-5 text-lg leading-snug font-bold text-site-navy">Pilih Kategori</h2>
+            <CategoryFilter
+              categories={categories}
+              selected={selectedCategories}
+              onSelectAll={() => updateQuery({ categories: [] })}
+              onToggle={handleCategoryChange}
+              onDelete={setCategoryToDelete}
+              onAdd={() => setShowAddCategoryModal(true)}
+            />
+          </aside>
         )}
 
         <button
+          type="button"
           onClick={() => setShowModal(true)}
-          className="fixed z-50 bottom-6 right-6 bg-primary text-white p-4 rounded-full shadow-lg md:hidden flex items-center gap-2"
+          className="fixed right-5 bottom-5 z-40 inline-flex cursor-pointer items-center gap-2 rounded-full bg-site-blue-500 px-4 py-3.5 text-white shadow-[0_18px_36px_-16px_--alpha(var(--color-site-blue-500)/90%)] transition-[filter] duration-200 hover:brightness-[0.92] md:hidden"
           aria-label="Filter Kategori"
         >
-          <img src="/icons/category.svg" className="w-6 h-6" alt="filter" />
+          <FilterLucide className="h-5 w-5" aria-hidden="true" />
+          {activeFilterCount > 0 && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] leading-none font-extrabold text-site-blue-600">
+              {activeFilterCount}
+            </span>
+          )}
         </button>
 
-        {showModal && (
-          <div className="fixed inset-0 z-50 flex items-end md:hidden">
-            <div className="absolute inset-0 bg-black/40" onClick={() => setShowModal(false)} />
-            <div className="relative bg-white w-full rounded-t-2xl p-6 max-h-[70vh] overflow-y-auto transition-transform duration-300 ease-out translate-y-0 animate-slideup">
-              <h2 className="font-bold text-lg mb-4">Pilih Kategori</h2>
-              <CategoryCheckboxes mobile />
-            </div>
-          </div>
-        )}
+        <Modal
+          open={showModal}
+          onClose={() => setShowModal(false)}
+          title="Pilih Kategori"
+          size="md"
+          variant="sheet"
+          showCloseButton
+          closeLabel="Tutup filter kategori"
+          backdropClassName="md:hidden"
+        >
+          <CategoryFilter
+            categories={categories}
+            selected={selectedCategories}
+            onSelectAll={() => updateQuery({ categories: [] })}
+            onToggle={handleCategoryChange}
+            onDelete={setCategoryToDelete}
+            onAdd={() => {
+              setShowModal(false);
+              setShowAddCategoryModal(true);
+            }}
+            mobile
+            onApply={handleApply}
+          />
+        </Modal>
 
-        <div className="w-full md:w-[80%]">
-          <h1 className="font-bold text-3xl mb-6">UMKM Manukan Wetan</h1>
+        <section className="min-w-0 flex-1" aria-labelledby="admin-umkm-list-heading">
+          <h2
+            id="admin-umkm-list-heading"
+            className="mb-6 text-2xl leading-tight font-extrabold tracking-[-0.02em] text-site-navy"
+          >
+            UMKM Manukan Wetan
+          </h2>
           {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 9 }).map((_, i) => (
                 <UmkmCardSkeleton key={i} />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {filteredUMKM.length === 0 ? (
-                <p className="col-span-4 text-center text-gray-500 py-10">UMKM tidak ditemukan</p>
+                <p className="col-span-full rounded-2xl border border-dashed border-site-line-strong bg-white px-4 py-10 text-center text-sm text-site-slate">
+                  UMKM tidak ditemukan
+                </p>
               ) : (
-                filteredUMKM.map(renderUmkmCard)
+                filteredUMKM.map((item) => (
+                  <UmkmAdminCard
+                    key={item.id}
+                    item={item}
+                    onDelete={setUmkmToDelete}
+                    onEdit={(id) => navigate(`/admin/umkm/edit/${id}`)}
+                    onApprove={setUmkmToApprove}
+                    onView={handleView}
+                  />
+                ))
               )}
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <ConfirmModal
@@ -318,7 +304,7 @@ export default function UmkmAdmin() {
               Apakah Anda yakin ingin menghapus UMKM{' '}
               <span className="font-semibold">&quot;{umkmToDelete?.name}&quot;</span>?
             </p>
-            <p className="text-red-600 text-xs mt-1">
+            <p className="mt-1 text-xs font-medium text-site-red-strong">
               Semua produk, foto UMKM, dan foto produk yang terkait juga akan dihapus.
             </p>
           </>
@@ -352,10 +338,15 @@ export default function UmkmAdmin() {
         onClose={() => setCategoryToDelete(null)}
         onConfirm={() => {
           if (!categoryToDelete) return;
+          const deletedName = categoryToDelete.name;
           deleteCategory.mutate(categoryToDelete.id, {
+            onSuccess: () => {
+              updateQuery({
+                categories: selectedCategories.filter((name) => name !== deletedName),
+              });
+            },
             onSettled: () => setCategoryToDelete(null),
           });
-          setSelectedCategories((prev) => prev.filter((c) => c !== categoryToDelete.name));
         }}
         title="Konfirmasi Hapus Kategori"
         message={
@@ -364,7 +355,7 @@ export default function UmkmAdmin() {
               Apakah Anda yakin ingin menghapus kategori{' '}
               <span className="font-semibold">&quot;{categoryToDelete?.name}&quot;</span>?
             </p>
-            <p className="text-red-600 text-xs mt-1">
+            <p className="mt-1 text-xs font-medium text-site-red-strong">
               Kategori yang masih digunakan oleh UMKM tidak dapat dihapus.
             </p>
           </>
@@ -374,65 +365,54 @@ export default function UmkmAdmin() {
         variant="danger"
       />
 
-      {showAddCategoryModal && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center">
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => setShowAddCategoryModal(false)}
-          />
-          <div className="relative bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 mb-4">
-                <svg
-                  className="w-6 h-6 text-primary"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Tambah Kategori Baru</h3>
-              <div className="mb-6">
-                <input
-                  type="text"
-                  placeholder="Nama kategori"
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-primary outline-none"
-                  maxLength={100}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddCategory();
-                    }
-                  }}
-                />
-              </div>
-              <div className="flex gap-2 justify-center">
-                <button
-                  onClick={() => setShowAddCategoryModal(false)}
-                  className="cursor-pointer px-4 py-2 text-sm font-medium text-primary bg-primary/10 border border-primary rounded-full hover:bg-gray-200 transition-colors"
-                >
-                  Batal
-                </button>
-                <button
-                  onClick={handleAddCategory}
-                  disabled={createCategory.isPending || !newCategoryName.trim()}
-                  className="cursor-pointer px-4 py-2 text-sm font-medium text-white bg-primary rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {createCategory.isPending ? 'Menambahkan...' : 'Tambah Kategori'}
-                </button>
-              </div>
-            </div>
+      <Modal
+        open={showAddCategoryModal}
+        onClose={closeAddCategoryModal}
+        title="Tambah Kategori Baru"
+        size="sm"
+        initialFocusRef={categoryInputRef}
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleAddCategory();
+          }}
+          className="space-y-5"
+        >
+          <div>
+            <label htmlFor="new-category-name" className="sr-only">
+              Nama kategori
+            </label>
+            <input
+              ref={categoryInputRef}
+              id="new-category-name"
+              type="text"
+              placeholder="Nama kategori"
+              value={newCategoryName}
+              onChange={(event) => setNewCategoryName(event.target.value)}
+              className={ADMIN_INPUT_CLASS}
+              maxLength={100}
+              required
+            />
           </div>
-        </div>
-      )}
+          <div className="flex justify-center gap-2">
+            <button
+              type="button"
+              onClick={closeAddCategoryModal}
+              className={ADMIN_BTN_SECONDARY_CLASS}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={createCategory.isPending || !newCategoryName.trim()}
+              className={ADMIN_BTN_PRIMARY_CLASS}
+            >
+              {createCategory.isPending ? 'Menambahkan...' : 'Tambah Kategori'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -60,7 +60,7 @@ export default function PriceInput({
 
   return (
     <div
-      className={`flex w-full min-w-0 cursor-text overflow-hidden rounded-xl border border-[#d6e3f2] bg-[#fbfdff] transition-[border-color,background-color,box-shadow] duration-200 hover:border-[#b9cde4] focus-within:border-site-blue-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-site-blue-500/15 ${className}`}
+      className={`flex w-full min-w-0 cursor-text overflow-hidden rounded-xl border border-site-line-strong bg-site-surface-soft transition-[border-color,background-color,box-shadow] duration-200 hover:border-site-line-hover focus-within:border-site-blue-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-site-blue-500/15 ${className}`}
       onClick={() => inputRef.current?.focus()}
     >
       <span className="inline-flex shrink-0 items-center border-r border-site-line bg-site-blue-50/70 px-3.5 text-sm leading-[1.45] font-bold text-site-navy select-none">
@@ -77,7 +77,7 @@ export default function PriceInput({
         aria-describedby={ariaDescribedBy}
         value={formattedValue}
         onChange={handleChange}
-        className="min-w-0 flex-1 bg-transparent px-3.5 py-[11px] text-sm leading-[1.45] font-semibold tabular-nums text-site-navy outline-none placeholder:font-normal placeholder:text-[#9fb0c3]"
+        className="min-w-0 flex-1 bg-transparent px-3.5 py-[11px] text-sm leading-[1.45] font-semibold tabular-nums text-site-navy outline-none placeholder:font-normal placeholder:text-site-muted-light"
       />
     </div>
   );

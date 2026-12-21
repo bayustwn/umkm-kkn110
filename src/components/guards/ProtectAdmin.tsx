@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { LoaderCircle } from 'lucide-react';
 import { getToken, isTokenExpired, isTokenValid, removeToken } from '@/utils/auth';
 
 interface ProtectAdminProps {
@@ -25,8 +26,20 @@ export default function ProtectAdmin({ children }: ProtectAdminProps) {
 
   if (!valid) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <p className="text-gray-500">Mengalihkan ke halaman login...</p>
+      <div
+        className="admin-shell flex min-h-screen items-center justify-center bg-site-surface p-6"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="flex items-center gap-3 rounded-2xl border border-site-line bg-white px-5 py-4 shadow-[0_24px_54px_-36px_--alpha(var(--color-site-navy)/45%)]">
+          <LoaderCircle
+            className="h-5 w-5 shrink-0 animate-spin text-site-blue-500 motion-reduce:[animation-duration:2.4s]"
+            aria-hidden="true"
+          />
+          <p className="text-sm font-semibold text-site-slate">
+            Mengalihkan ke halaman login...
+          </p>
+        </div>
       </div>
     );
   }

@@ -1,22 +1,26 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import Home from '@/pages/home/Home';
-import NotFound from '@/pages/404/NotFound';
-import News from '@/pages/news/News';
-import NewsDetail from '@/pages/news/detail/NewsDetail';
 import ScrollToTop from '@/components/ScrollToTop';
-import UmkmPage from '@/pages/umkm/Umkm';
-import UmkmDetail from '@/pages/umkm/detail/UmkmDetail';
-import Register from '@/pages/register/Register';
-import Login from '@/pages/admin/login/Login';
-import Dashboard from '@/pages/admin/dashboard/Dashboard';
-import AdminUmkm from '@/pages/admin/umkm/Umkm';
-import AdminNews from '@/pages/admin/news/News';
-import AddNews from '@/pages/admin/news/AddNews';
-import EditNews from '@/pages/admin/news/EditNews';
-import AddUmkm from '@/pages/admin/umkm/AddUmkm';
-import EditUmkm from '@/pages/admin/umkm/EditUmkm';
+import RouteErrorBoundary from '@/components/RouteErrorBoundary';
+import RouteFallback from '@/components/RouteFallback';
 import ProtectAdmin from '@/components/guards/ProtectAdmin';
 import AdminLayout from '@/components/layout/AdminLayout';
+
+const Home = lazy(() => import('@/pages/home/Home'));
+const NotFound = lazy(() => import('@/pages/404/NotFound'));
+const News = lazy(() => import('@/pages/news/News'));
+const NewsDetail = lazy(() => import('@/pages/news/detail/NewsDetail'));
+const UmkmPage = lazy(() => import('@/pages/umkm/Umkm'));
+const UmkmDetail = lazy(() => import('@/pages/umkm/detail/UmkmDetail'));
+const Register = lazy(() => import('@/pages/register/Register'));
+const Login = lazy(() => import('@/pages/admin/login/Login'));
+const Dashboard = lazy(() => import('@/pages/admin/dashboard/Dashboard'));
+const AdminUmkm = lazy(() => import('@/pages/admin/umkm/Umkm'));
+const AdminNews = lazy(() => import('@/pages/admin/news/News'));
+const AddNews = lazy(() => import('@/pages/admin/news/AddNews'));
+const EditNews = lazy(() => import('@/pages/admin/news/EditNews'));
+const AddUmkm = lazy(() => import('@/pages/admin/umkm/AddUmkm'));
+const EditUmkm = lazy(() => import('@/pages/admin/umkm/EditUmkm'));
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => (
   <ProtectAdmin>
@@ -47,23 +51,27 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Routes>
-        {publicRoutes.map((route) => (
-          <Route key={route.path} path={route.path} element={route.element} />
-        ))}
+      <RouteErrorBoundary>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            {publicRoutes.map((route) => (
+              <Route key={route.path} path={route.path} element={route.element} />
+            ))}
 
-        {adminRoutes.map((route) => (
-          <Route
-            key={route.path}
-            path={route.path}
-            element={<AdminRoute>{route.element}</AdminRoute>}
-          />
-        ))}
+            {adminRoutes.map((route) => (
+              <Route
+                key={route.path}
+                path={route.path}
+                element={<AdminRoute>{route.element}</AdminRoute>}
+              />
+            ))}
 
-        <Route path="/admin/login" element={<Login />} />
+            <Route path="/admin/login" element={<Login />} />
 
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </RouteErrorBoundary>
     </BrowserRouter>
   );
 }

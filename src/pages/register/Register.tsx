@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -16,21 +16,28 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
 import MapPicker from '@/components/MapPicker';
+import Eyebrow from '@/components/site/Eyebrow';
+import PageHero from '@/components/site/PageHero';
+import ResponsiveImage from '@/components/site/ResponsiveImage';
+import SiteContainer from '@/components/site/SiteContainer';
+import SiteLayout from '@/components/site/SiteLayout';
+import { SITE_FOCUS_RING_CLASS as FOCUS_RING_CLASS } from '@/components/site/styles';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import ImageUpload from '@/components/ui/ImageUpload';
 import PhoneInput from '@/components/ui/PhoneInput';
 import PriceInput from '@/components/ui/PriceInput';
 import StepIndicator from '@/components/ui/StepIndicator';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import useNavigation from '@/hooks/useNavigation';
 import useMultiStep from '@/hooks/useMultiStep';
+import { usePageMeta } from '@/hooks/usePageMeta';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { useCategories, useUmkmPreview } from '@/hooks/useUmkm';
 import { umkmApi } from '@/api/umkmApi';
 import { WA_ADMIN_NUMBER, UMKM_FORM_STEPS } from '@/constants';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { revealDelay } from '@/utils/reveal';
 import { buildWhatsAppUrl, isValidPhoneNumber } from '@/utils/phone';
 import { isValidPrice } from '@/utils/price';
 import { buildUmkmCreateFormData } from '@/utils/umkmForm';
@@ -38,24 +45,21 @@ import type { UmkmFormProduct, UmkmFormValues } from '@/utils/umkmForm';
 import { formatRupiah } from '@/utils/formatRupiah';
 import type { UmkmListItem } from '@/types';
 
-const REVEAL_OPTIONS = { selector: '[data-rg-reveal]' } as const;
+const REVEAL_OPTIONS = { selector: '[data-reveal]' } as const;
 const PREVIEW_LIMIT = 2;
 const LONG_TEXT_LIMIT = 191;
 const MAX_PRODUCTS = 20;
 
-const EYEBROW_CLASS =
-  "inline-flex items-center gap-2 text-[11.5px] leading-[1.4] font-extrabold uppercase tracking-[0.16em] text-site-blue-500 before:block before:h-0.5 before:w-[18px] before:shrink-0 before:rounded-sm before:bg-site-blue-400 before:content-['']";
-const FOCUS_RING_CLASS =
-  'focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-site-blue-500';
 const FIELD_CLASS = 'flex min-w-0 flex-col gap-1.5';
 const LABEL_CLASS = 'inline-flex items-center gap-1.5 text-[13px] leading-[1.4] font-bold text-site-navy';
 const HINT_CLASS = 'text-xs leading-[1.5] text-site-slate';
 const INPUT_CLASS =
-  'w-full rounded-xl border border-[#d6e3f2] bg-[#fbfdff] px-3.5 py-[11px] text-sm leading-[1.45] text-site-navy transition-[border-color,background-color,box-shadow] duration-200 placeholder:text-[#9fb0c3] hover:border-[#b9cde4] focus:border-site-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-site-blue-500/15';
-const BTN_CLASS = `inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-5 text-[13.5px] leading-none font-bold transition-[transform,background-color,border-color,color,box-shadow] duration-200 max-[560px]:px-3.5 ${FOCUS_RING_CLASS} [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0`;
-const BTN_PRIMARY_CLASS = `${BTN_CLASS} border-transparent bg-site-blue-500 text-white shadow-[0_14px_26px_-18px_rgba(54,116,181,0.9)] enabled:hover:-translate-y-px enabled:hover:bg-site-blue-600 enabled:active:translate-y-0 disabled:cursor-not-allowed disabled:bg-[#a9c3e0] disabled:shadow-none max-[560px]:flex-1 max-[560px]:min-w-0`;
+  'w-full rounded-xl border border-site-line-strong bg-site-surface-soft px-3.5 py-[11px] text-sm leading-[1.45] text-site-navy transition-[border-color,background-color,box-shadow] duration-200 placeholder:text-site-muted-light hover:border-site-line-hover focus:border-site-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-site-blue-500/15';
+const BTN_CLASS = `inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-5 text-[13.5px] leading-none font-bold transition-[transform,background-color,border-color,color,box-shadow] duration-200 below-560:px-3.5 ${FOCUS_RING_CLASS} [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0`;
+const BTN_PRIMARY_CLASS = `${BTN_CLASS} border-transparent bg-site-blue-500 text-white shadow-[0_14px_26px_-18px_--alpha(var(--color-site-blue-500)/90%)] enabled:hover:-translate-y-px enabled:hover:bg-site-blue-600 enabled:active:translate-y-0 disabled:cursor-not-allowed disabled:bg-site-blue-200 disabled:shadow-none below-560:flex-1 below-560:min-w-0`;
 const BTN_GHOST_CLASS = `${BTN_CLASS} border-site-line bg-white text-site-ink hover:border-site-blue-400 hover:bg-site-blue-50 hover:text-site-blue-600`;
 const MODAL_BTN_CLASS = `inline-flex h-[46px] items-center justify-center gap-2 rounded-full border px-[18px] text-[13.5px] leading-none font-bold transition-[transform,background-color,border-color,color] duration-200 ${FOCUS_RING_CLASS} [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:shrink-0`;
+const ADD_PRODUCT_BTN_CLASS = `inline-flex cursor-pointer items-center gap-2 self-start rounded-xl border-[1.5px] border-dashed border-site-blue-400 bg-site-blue-100/45 px-4 py-2.5 text-[13px] leading-[1.4] font-bold text-site-blue-600 transition-colors hover:border-site-blue-500 hover:bg-site-blue-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-site-blue-400 disabled:hover:bg-site-blue-100/45 ${FOCUS_RING_CLASS}`;
 
 const STEP_META = [
   {
@@ -150,10 +154,6 @@ function isStepComplete(step: number, data: UmkmFormValues): boolean {
   }
 }
 
-function revealDelay(delayMs: number): CSSProperties {
-  return { animationDelay: `${delayMs}ms` };
-}
-
 function waAdminUrl(message: string): string {
   return buildWhatsAppUrl(WA_ADMIN_NUMBER, message);
 }
@@ -171,38 +171,34 @@ function RegisterSuccessModal({
   onClose,
   onViewUmkm,
 }: RegisterSuccessModalProps) {
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
+  useFocusTrap(panelRef, {
+    active: true,
+    onEscape: onClose,
+    initialFocusRef: closeButtonRef,
+  });
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-site-navy/50 p-5 backdrop-blur-sm motion-safe:animate-rg-fade-in"
+      className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-site-navy/50 p-5 backdrop-blur-sm motion-safe:animate-site-fade-in"
       role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
-        className="relative w-[min(100%,500px)] rounded-3xl bg-white px-7 pt-[30px] pb-[26px] text-center text-site-ink shadow-[0_36px_80px_-32px_rgba(11,37,69,0.55)] motion-safe:animate-rg-modal-in max-[560px]:px-5 max-[560px]:pt-[26px] max-[560px]:pb-5"
+        ref={panelRef}
+        tabIndex={-1}
+        className="relative w-[min(100%,500px)] rounded-3xl bg-white px-7 pt-[30px] pb-[26px] text-center text-site-ink shadow-[0_36px_80px_-32px_--alpha(var(--color-site-navy)/55%)] outline-none motion-safe:animate-site-modal-in below-560:px-5 below-560:pt-[26px] below-560:pb-5"
         role="dialog"
         aria-modal="true"
         aria-labelledby="rg-success-title"
         aria-describedby="rg-success-desc"
       >
         <button
+          ref={closeButtonRef}
           type="button"
           className={`absolute top-3.5 right-3.5 inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border border-site-line bg-white text-site-slate transition-colors hover:border-site-blue-400 hover:bg-site-blue-50 hover:text-site-blue-600 ${FOCUS_RING_CLASS}`}
           onClick={onClose}
@@ -212,7 +208,7 @@ function RegisterSuccessModal({
         </button>
 
         <span
-          className="mb-3 inline-flex h-[58px] w-[58px] items-center justify-center rounded-full bg-[#e7f7ee] text-site-green shadow-[0_0_0_8px_rgba(23,160,94,0.08)]"
+          className="mb-3 inline-flex h-[58px] w-[58px] items-center justify-center rounded-full bg-site-green-soft text-site-green shadow-[0_0_0_8px_--alpha(var(--color-site-green)/8%)]"
           aria-hidden="true"
         >
           <CircleCheck className="h-7 w-7" />
@@ -222,7 +218,7 @@ function RegisterSuccessModal({
         </span>
         <h2
           id="rg-success-title"
-          className="mt-2 text-2xl leading-[1.25] font-extrabold tracking-[-0.02em] break-words text-site-navy max-[560px]:text-[21px]"
+          className="mt-2 text-2xl leading-[1.25] font-extrabold tracking-[-0.02em] break-words text-site-navy below-560:text-[21px]"
         >
           Terima kasih, {umkmName}!
         </h2>
@@ -238,7 +234,7 @@ function RegisterSuccessModal({
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${MODAL_BTN_CLASS} border-transparent bg-site-blue-500 text-white shadow-[0_16px_28px_-18px_rgba(54,116,181,0.9)] hover:-translate-y-px hover:bg-site-blue-600`}
+            className={`${MODAL_BTN_CLASS} border-transparent bg-site-blue-500 text-white shadow-[0_16px_28px_-18px_--alpha(var(--color-site-blue-500)/90%)] hover:-translate-y-px hover:bg-site-blue-600`}
           >
             <MessageCircle aria-hidden="true" />
             Hubungi Admin via WhatsApp
@@ -268,17 +264,17 @@ function RegisterSidebar({ items, isLoading, onView }: RegisterSidebarProps) {
 
   return (
     <aside
-      className="flex min-w-0 flex-col gap-4 max-[1080px]:grid max-[1080px]:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] max-[1080px]:items-start max-[860px]:grid-cols-1"
+      className="flex min-w-0 flex-col gap-4 below-1080:grid below-1080:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] below-1080:items-start below-860:grid-cols-1"
       aria-label="Informasi UMKM terdaftar"
     >
       <section
-        className="min-w-0 rounded-[22px] border border-site-line bg-white px-[22px] pt-[22px] pb-5 shadow-[0_26px_54px_-46px_rgba(11,37,69,0.4)] max-[1080px]:px-6 max-[560px]:rounded-[20px] max-[560px]:px-4 max-[560px]:pt-5 max-[560px]:pb-[18px]"
-        data-rg-reveal
+        className="min-w-0 rounded-[22px] border border-site-line bg-white px-[22px] pt-[22px] pb-5 shadow-[0_26px_54px_-46px_--alpha(var(--color-site-navy)/40%)] below-1080:px-6 below-560:rounded-[20px] below-560:px-4 below-560:pt-5 below-560:pb-[18px]"
+        data-reveal
         style={revealDelay(80)}
         aria-labelledby="rg-side-title"
       >
         <div>
-          <span className={EYEBROW_CLASS}>Direktori UMKM</span>
+          <Eyebrow>Direktori UMKM</Eyebrow>
           <h2
             id="rg-side-title"
             className="mt-2 text-[21px] leading-[1.25] font-extrabold tracking-[-0.02em] text-site-navy"
@@ -292,7 +288,7 @@ function RegisterSidebar({ items, isLoading, onView }: RegisterSidebarProps) {
 
         {isLoading ? (
           <div
-            className="mt-4 flex flex-col gap-3.5 max-[1080px]:grid max-[1080px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:[&>*:nth-child(2)]:hidden"
+            className="mt-4 flex flex-col gap-3.5 below-1080:grid below-1080:grid-cols-2 below-640:grid-cols-1 below-640:[&>*:nth-child(2)]:hidden"
             role="status"
             aria-label="Memuat daftar UMKM terdaftar"
           >
@@ -302,10 +298,10 @@ function RegisterSidebar({ items, isLoading, onView }: RegisterSidebarProps) {
                 className="flex flex-col gap-2 rounded-2xl border border-site-line p-3"
                 aria-hidden="true"
               >
-                <span className="block aspect-video animate-pulse rounded-[10px] bg-site-blue-50" />
-                <span className="mt-0.5 block h-[13px] w-[62%] animate-pulse rounded-lg bg-site-blue-50" />
-                <span className="block h-2.5 w-full animate-pulse rounded-lg bg-site-blue-50" />
-                <span className="block h-2.5 w-[42%] animate-pulse rounded-lg bg-site-blue-50" />
+                <span className="block aspect-video animate-pulse rounded-[10px] bg-site-blue-50 motion-reduce:animate-none" />
+                <span className="mt-0.5 block h-[13px] w-[62%] animate-pulse rounded-lg bg-site-blue-50 motion-reduce:animate-none" />
+                <span className="block h-2.5 w-full animate-pulse rounded-lg bg-site-blue-50 motion-reduce:animate-none" />
+                <span className="block h-2.5 w-[42%] animate-pulse rounded-lg bg-site-blue-50 motion-reduce:animate-none" />
               </div>
             ))}
           </div>
@@ -314,20 +310,21 @@ function RegisterSidebar({ items, isLoading, onView }: RegisterSidebarProps) {
             Belum ada UMKM yang ditampilkan saat ini. Anda tetap bisa melanjutkan pendaftaran.
           </p>
         ) : (
-          <div className="mt-4 flex flex-col gap-3.5 max-[1080px]:grid max-[1080px]:grid-cols-2 max-[1080px]:gap-3 max-[640px]:grid-cols-1">
+          <div className="mt-4 flex flex-col gap-3.5 below-1080:grid below-1080:grid-cols-2 below-1080:gap-3 below-640:grid-cols-1">
             {previewItems.map((umkm) => {
               const hasPrice = umkm.lowestPrice !== null;
               return (
                 <article
                   key={umkm.id}
-                  className="grid grid-cols-1 overflow-hidden rounded-2xl border border-site-line bg-white max-[640px]:grid-cols-[116px_minmax(0,1fr)]"
+                  className="grid grid-cols-1 overflow-hidden rounded-2xl border border-site-line bg-white below-640:grid-cols-[116px_minmax(0,1fr)]"
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-site-blue-50 max-[640px]:aspect-auto max-[640px]:min-h-[132px]">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-site-blue-50 below-640:aspect-auto below-640:min-h-[132px]">
                     {umkm.image ? (
-                      <img
+                      <ResponsiveImage
                         src={umkm.image}
                         alt={`Foto ${umkm.name}`}
-                        loading="lazy"
+                        widths={[240, 360, 640]}
+                        sizes="(max-width: 640px) 116px, (max-width: 1080px) 45vw, 260px"
                         className="absolute inset-0 h-full w-full object-cover"
                       />
                     ) : (
@@ -338,11 +335,11 @@ function RegisterSidebar({ items, isLoading, onView }: RegisterSidebarProps) {
                         <Store className="h-7 w-7" />
                       </span>
                     )}
-                    <span className="absolute top-2.5 left-2.5 max-w-[calc(100%-20px)] truncate rounded-full bg-white/95 px-[9px] py-1 text-[10.5px] leading-[1.4] font-bold text-site-blue-600 shadow-[0_6px_14px_-10px_rgba(11,37,69,0.55)] max-[640px]:top-[7px] max-[640px]:left-[7px] max-[640px]:px-[7px] max-[640px]:py-[3px] max-[640px]:text-[9.5px]">
+                    <span className="absolute top-2.5 left-2.5 max-w-[calc(100%-20px)] truncate rounded-full bg-white/95 px-[9px] py-1 text-[10.5px] leading-[1.4] font-bold text-site-blue-600 shadow-[0_6px_14px_-10px_--alpha(var(--color-site-navy)/55%)] below-640:top-[7px] below-640:left-[7px] below-640:px-[7px] below-640:py-[3px] below-640:text-[9.5px]">
                       {umkm.category}
                     </span>
                   </div>
-                  <div className="flex min-w-0 flex-col gap-1.5 px-3.5 pt-3 pb-[13px] max-[640px]:px-3 max-[640px]:py-2.5">
+                  <div className="flex min-w-0 flex-col gap-1.5 px-3.5 pt-3 pb-[13px] below-640:px-3 below-640:py-2.5">
                     <h3 className="truncate text-sm leading-[1.35] font-extrabold tracking-[-0.01em] text-site-navy">
                       {umkm.name}
                     </h3>
@@ -405,8 +402,8 @@ function RegisterSidebar({ items, isLoading, onView }: RegisterSidebarProps) {
       </section>
 
       <section
-        className="rounded-[22px] bg-[linear-gradient(150deg,#12365f_0%,#2b63a3_100%)] px-[22px] py-5 text-white shadow-[0_26px_54px_-36px_rgba(11,37,69,0.65)] max-[560px]:px-[18px] max-[560px]:py-[18px]"
-        data-rg-reveal
+        className="rounded-[22px] bg-[linear-gradient(150deg,var(--color-site-navy-soft)_0%,var(--color-site-blue-600)_100%)] px-[22px] py-5 text-white shadow-[0_26px_54px_-36px_--alpha(var(--color-site-navy)/65%)] below-560:px-[18px] below-560:py-[18px]"
+        data-reveal
         style={revealDelay(140)}
         aria-labelledby="rg-help-title"
       >
@@ -442,6 +439,10 @@ function RegisterSidebar({ items, isLoading, onView }: RegisterSidebarProps) {
 export default function Register() {
   const { goToUmkmDetail, goToUmkm } = useNavigation();
   const queryClient = useQueryClient();
+  usePageMeta(
+    'Daftar UMKM',
+    'Daftarkan UMKM Anda di direktori UMKM Manukan Wetan secara gratis dan mudah.',
+  );
   const { data: kategori = [] } = useCategories();
   const { data: umkmPreview = [], isLoading: isPreviewLoading } = useUmkmPreview();
   const { step, next, prev, isFirst, isLast } = useMultiStep(3);
@@ -511,10 +512,7 @@ export default function Register() {
   };
 
   return (
-    <div
-      className={`site-page relative flex min-h-screen flex-col overflow-x-clip bg-[#f6f9fd] text-site-ink antialiased [font-family:'Plus_Jakarta_Sans',system-ui,sans-serif] motion-safe:[&_[data-rg-reveal]:not(.is-revealed)]:translate-y-6 motion-safe:[&_[data-rg-reveal]:not(.is-revealed)]:opacity-0 motion-safe:[&_[data-rg-reveal].is-revealed]:animate-rg-reveal-up`}
-      ref={pageRef}
-    >
+    <SiteLayout pageRef={pageRef}>
       <LoadingOverlay
         isLoading={isLoading}
         message="Memproses Pendaftaran UMKM..."
@@ -528,29 +526,28 @@ export default function Register() {
           onViewUmkm={goToUmkm}
         />
       )}
-      <Navbar />
 
-      <main className="flex-1">
-        <section className="relative -mt-[var(--site-nav-offset,96px)] overflow-hidden bg-[linear-gradient(180deg,#fafcff_0%,#f2f7fd_62%,#f6f9fd_100%)] pt-[var(--site-nav-offset,96px)] before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(rgba(54,116,181,0.16)_1.3px,transparent_1.3px)] before:bg-[length:20px_20px] before:opacity-55 before:content-[''] before:[mask-image:linear-gradient(90deg,transparent_46%,#000_78%,transparent_100%)]">
-          <div className="site-container relative z-[2] grid grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-center gap-12 py-12 pb-10 max-[1020px]:grid-cols-1 max-[1020px]:gap-7 max-[1020px]:py-9 max-[1020px]:pb-8 max-[560px]:py-7 max-[560px]:pb-[26px]">
-            <div className="min-w-0" data-rg-reveal>
-              <span className={EYEBROW_CLASS}>Pendaftaran UMKM</span>
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+        <PageHero mask={46}>
+          <SiteContainer className="relative z-[2] grid grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-center gap-12 py-12 pb-10 below-1020:grid-cols-1 below-1020:gap-7 below-1020:py-9 below-1020:pb-8 below-560:py-7 below-560:pb-[26px]">
+            <div className="min-w-0" data-reveal>
+              <Eyebrow>Pendaftaran UMKM</Eyebrow>
               <h1 className="mt-3.5 max-w-[640px] text-[clamp(34px,4vw,48px)] leading-[1.1] font-extrabold tracking-[-0.03em] text-site-navy">
                 Daftarkan{' '}
-                <span className="px-0.5 whitespace-nowrap bg-[linear-gradient(180deg,transparent_70%,rgba(244,183,64,0.38)_70%,rgba(244,183,64,0.38)_92%,transparent_92%)] text-site-blue-500">
+                <span className="px-0.5 whitespace-nowrap bg-[linear-gradient(180deg,transparent_70%,--alpha(var(--color-site-gold)/38%)_70%,--alpha(var(--color-site-gold)/38%)_92%,transparent_92%)] text-site-blue-500">
                   UMKM Anda
                 </span>{' '}
                 di Manukan Wetan
               </h1>
-              <p className="mt-4 max-w-[540px] text-[15.5px] leading-[1.72] text-site-slate max-[560px]:text-[14.5px]">
+              <p className="mt-4 max-w-[540px] text-[15.5px] leading-[1.72] text-site-slate below-560:text-[14.5px]">
                 Lengkapi profil usaha, titik lokasi, dan produk unggulan Anda. Pendaftaran gratis
                 dan akan ditinjau admin kelurahan sebelum tampil di direktori UMKM.
               </p>
             </div>
 
             <aside
-              className="min-w-0 rounded-3xl border border-site-line bg-white/95 px-[26px] pt-6 pb-[22px] shadow-[0_30px_60px_-42px_rgba(11,37,69,0.45)] max-[1020px]:max-w-[600px] max-[560px]:px-[18px] max-[560px]:pt-5 max-[560px]:pb-[18px]"
-              data-rg-reveal
+              className="min-w-0 rounded-3xl border border-site-line bg-white/95 px-[26px] pt-6 pb-[22px] shadow-[0_30px_60px_-42px_--alpha(var(--color-site-navy)/45%)] below-1020:max-w-[600px] below-560:px-[18px] below-560:pt-5 below-560:pb-[18px]"
+              data-reveal
               style={revealDelay(100)}
               aria-labelledby="rg-prep-title"
             >
@@ -615,22 +612,22 @@ export default function Register() {
                 <ArrowRight aria-hidden="true" />
               </Link>
             </aside>
-          </div>
-        </section>
+          </SiteContainer>
+        </PageHero>
 
-        <div className="site-container pt-8 pb-[72px] max-[720px]:pt-[26px] max-[720px]:pb-14">
-          <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px] max-[1080px]:grid-cols-1">
+        <SiteContainer className="pt-8 pb-[72px] below-720:pt-[26px] below-720:pb-14">
+          <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px] below-1080:grid-cols-1">
             <section
-              className="min-w-0 rounded-3xl border border-site-line bg-white px-[30px] pt-7 pb-[30px] shadow-[0_30px_60px_-48px_rgba(11,37,69,0.4)] max-[720px]:rounded-[22px] max-[720px]:px-[18px] max-[720px]:pt-[22px] max-[720px]:pb-[22px] min-[1081px]:sticky min-[1081px]:top-[112px]"
-              data-rg-reveal
+              className="min-w-0 rounded-3xl border border-site-line bg-white px-[30px] pt-7 pb-[30px] shadow-[0_30px_60px_-48px_--alpha(var(--color-site-navy)/40%)] below-720:rounded-[22px] below-720:px-[18px] below-720:pt-[22px] below-720:pb-[22px] above-1081:sticky above-1081:top-[112px]"
+              data-reveal
               aria-labelledby="rg-form-heading"
             >
-              <header className="mb-[18px] flex items-start justify-between gap-4 max-[560px]:flex-col max-[560px]:gap-2.5">
+              <header className="mb-[18px] flex items-start justify-between gap-4 below-560:flex-col below-560:gap-2.5">
                 <div className="min-w-0">
-                  <span className={EYEBROW_CLASS}>Formulir Pendaftaran</span>
+                  <Eyebrow>Formulir Pendaftaran</Eyebrow>
                   <h2
                     id="rg-form-heading"
-                    className="mt-2 text-2xl leading-[1.25] font-extrabold tracking-[-0.025em] text-site-navy max-[720px]:text-[22px]"
+                    className="mt-2 text-2xl leading-[1.25] font-extrabold tracking-[-0.025em] text-site-navy below-720:text-[22px]"
                   >
                     {stepMeta.title}
                   </h2>
@@ -655,7 +652,7 @@ export default function Register() {
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]">
                 {step === 1 && (
-                  <div key="step-1" className="flex flex-col gap-[18px] motion-safe:animate-rg-panel-in">
+                  <div key="step-1" className="flex flex-col gap-[18px] motion-safe:animate-site-panel-in">
                     <div className={FIELD_CLASS}>
                       <label htmlFor="umkm-foto" className={LABEL_CLASS}>
                         Foto UMKM
@@ -667,13 +664,14 @@ export default function Register() {
                         onChange={(file) => setUmkmData((d) => ({ ...d, foto: file }))}
                         label="Foto UMKM"
                         placeholder="Klik untuk upload foto usaha"
+                        aria-describedby="umkm-foto-hint"
                       />
-                      <p className={HINT_CLASS}>
+                      <p id="umkm-foto-hint" className={HINT_CLASS}>
                         Gunakan foto tempat usaha atau produk unggulan agar mudah dikenali warga.
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-x-[18px] gap-y-4 max-[720px]:grid-cols-1">
+                    <div className="grid grid-cols-2 gap-x-[18px] gap-y-4 below-720:grid-cols-1">
                       <div className={`${FIELD_CLASS} col-span-full`}>
                         <label htmlFor="umkm-nama" className={LABEL_CLASS}>
                           Nama UMKM
@@ -686,9 +684,12 @@ export default function Register() {
                           value={umkmData.nama}
                           onChange={(e) => setUmkmData((d) => ({ ...d, nama: e.target.value }))}
                           maxLength={100}
+                          aria-describedby="umkm-nama-hint"
                           required
                         />
-                        <p className={HINT_CLASS}>Nama usaha yang akan tampil di direktori.</p>
+                        <p id="umkm-nama-hint" className={HINT_CLASS}>
+                          Nama usaha yang akan tampil di direktori.
+                        </p>
                       </div>
 
                       <div className={FIELD_CLASS}>
@@ -721,6 +722,7 @@ export default function Register() {
                             onChange={(e) =>
                               setUmkmData((d) => ({ ...d, kategori: e.target.value }))
                             }
+                            aria-describedby="umkm-kategori-hint"
                             required
                           >
                             <option value="">Pilih Kategori</option>
@@ -735,7 +737,9 @@ export default function Register() {
                             aria-hidden="true"
                           />
                         </div>
-                        <p className={HINT_CLASS}>Pilih kategori yang paling sesuai.</p>
+                        <p id="umkm-kategori-hint" className={HINT_CLASS}>
+                          Pilih kategori yang paling sesuai.
+                        </p>
                       </div>
 
                       <div className={`${FIELD_CLASS} col-span-full`}>
@@ -752,10 +756,11 @@ export default function Register() {
                           }
                           maxLength={LONG_TEXT_LIMIT}
                           rows={3}
+                          aria-describedby="umkm-deskripsi-hint"
                           required
                         />
                         <div className="flex items-start justify-between gap-3">
-                          <p className={HINT_CLASS}>
+                          <p id="umkm-deskripsi-hint" className={HINT_CLASS}>
                             Ceritakan keunikan usaha Anda dalam 1–2 kalimat.
                           </p>
                           <span className="shrink-0 text-[11.5px] leading-[1.5] font-bold tabular-nums text-site-muted">
@@ -768,7 +773,7 @@ export default function Register() {
                 )}
 
                 {step === 2 && (
-                  <div key="step-2" className="flex flex-col gap-[18px] motion-safe:animate-rg-panel-in">
+                  <div key="step-2" className="flex flex-col gap-[18px] motion-safe:animate-site-panel-in">
                     <div className={FIELD_CLASS}>
                       <label htmlFor="umkm-alamat" className={LABEL_CLASS}>
                         Alamat UMKM
@@ -781,10 +786,11 @@ export default function Register() {
                         onChange={(e) => setUmkmData((d) => ({ ...d, alamat: e.target.value }))}
                         maxLength={LONG_TEXT_LIMIT}
                         rows={2}
+                        aria-describedby="umkm-alamat-hint"
                         required
                       />
                       <div className="flex items-start justify-between gap-3">
-                        <p className={HINT_CLASS}>
+                        <p id="umkm-alamat-hint" className={HINT_CLASS}>
                           Tulis alamat lengkap termasuk RT/RW, kelurahan, dan patokan bila perlu.
                         </p>
                         <span className="shrink-0 text-[11.5px] leading-[1.5] font-bold tabular-nums text-site-muted">
@@ -805,12 +811,12 @@ export default function Register() {
                 )}
 
                 {step === 3 && (
-                  <div key="step-3" className="flex flex-col gap-[18px] motion-safe:animate-rg-panel-in">
+                  <div key="step-3" className="flex flex-col gap-[18px] motion-safe:animate-site-panel-in">
                     <div className="flex flex-col gap-3.5">
                       {umkmData.produk.map((product, idx) => (
                         <article
                           key={idx}
-                          className="rounded-2xl border border-site-line bg-[#fbfdff] px-[18px] pt-4 pb-[18px] max-[560px]:px-3.5 max-[560px]:pb-4"
+                          className="rounded-2xl border border-site-line bg-site-surface-soft px-[18px] pt-4 pb-[18px] below-560:px-3.5 below-560:pb-4"
                         >
                           <div className="mb-3 flex items-center justify-between gap-3">
                             <span className="text-[11.5px] leading-[1.4] font-extrabold uppercase tracking-[0.08em] text-site-blue-600">
@@ -820,7 +826,7 @@ export default function Register() {
                               <button
                                 type="button"
                                 onClick={() => removeProduk(idx)}
-                                className={`inline-flex cursor-pointer items-center gap-[5px] rounded-full border border-site-line bg-white px-2.5 py-[5px] text-[11.5px] leading-[1.4] font-bold text-site-red transition-colors hover:border-[#ecc7c4] hover:bg-[#fdf4f3] ${FOCUS_RING_CLASS}`}
+                                className={`inline-flex cursor-pointer items-center gap-[5px] rounded-full border border-site-line bg-white px-2.5 py-[5px] text-[11.5px] leading-[1.4] font-bold text-site-red transition-colors hover:border-site-red-border hover:bg-site-red-soft ${FOCUS_RING_CLASS}`}
                                 aria-label={`Hapus produk ${idx + 1}`}
                               >
                                 <Trash2 className="h-[13px] w-[13px]" aria-hidden="true" />
@@ -829,7 +835,7 @@ export default function Register() {
                             )}
                           </div>
 
-                          <div className="grid grid-cols-[170px_minmax(0,1fr)] items-start gap-4 max-[720px]:grid-cols-1">
+                          <div className="grid grid-cols-[170px_minmax(0,1fr)] items-start gap-4 below-720:grid-cols-1">
                             <div className={FIELD_CLASS}>
                               <label htmlFor={`product-foto-${idx}`} className={LABEL_CLASS}>
                                 Foto Produk{' '}
@@ -848,7 +854,7 @@ export default function Register() {
                               />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3 max-[720px]:grid-cols-1 [&>*:first-child]:col-span-full">
+                            <div className="grid grid-cols-2 gap-3 below-720:grid-cols-1 [&>*:first-child]:col-span-full">
                               <div className={FIELD_CLASS}>
                                 <label htmlFor={`product-nama-${idx}`} className={LABEL_CLASS}>
                                   Nama Produk
@@ -914,7 +920,7 @@ export default function Register() {
                         type="button"
                         onClick={addProduk}
                         disabled={umkmData.produk.length >= MAX_PRODUCTS}
-                        className={`inline-flex cursor-pointer items-center gap-2 self-start rounded-xl border-[1.5px] border-dashed border-site-blue-400 bg-site-blue-100/45 px-4 py-2.5 text-[13px] leading-[1.4] font-bold text-site-blue-600 transition-colors hover:border-site-blue-500 hover:bg-site-blue-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-site-blue-400 disabled:hover:bg-site-blue-100/45 ${FOCUS_RING_CLASS}`}
+                        className={ADD_PRODUCT_BTN_CLASS}
                       >
                         <Plus className="h-4 w-4" aria-hidden="true" />
                         Tambah Produk
@@ -957,7 +963,7 @@ export default function Register() {
                   )}
                 </div>
                 {!canProceed && (
-                  <p className="-mt-2 text-right text-xs leading-[1.5] text-site-slate max-[560px]:text-left">
+                  <p className="-mt-2 text-right text-xs leading-[1.5] text-site-slate below-560:text-left">
                     {stepMeta.requiredHint}
                   </p>
                 )}
@@ -970,10 +976,8 @@ export default function Register() {
               onView={goToUmkmDetail}
             />
           </div>
-        </div>
+        </SiteContainer>
       </main>
-
-      <Footer />
-    </div>
+    </SiteLayout>
   );
 }

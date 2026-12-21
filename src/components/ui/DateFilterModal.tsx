@@ -1,3 +1,8 @@
+import { useId, useRef } from 'react';
+import Modal from '@/components/admin/Modal';
+import { ADMIN_BTN_PRIMARY_CLASS, ADMIN_BTN_SECONDARY_CLASS } from '@/components/admin/styles';
+import { CalendarIcon } from '@/components/icons';
+
 interface DateFilterModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -10,6 +15,9 @@ interface DateFilterModalProps {
   dateEndRef: React.RefObject<HTMLInputElement | null>;
   formatDate: (date: string) => string;
 }
+
+const DATE_TRIGGER_CLASS =
+  'flex w-full cursor-pointer items-center gap-2 rounded-xl border border-site-line-strong bg-site-surface-soft px-4 py-2.5 text-left text-sm font-semibold text-site-navy transition-[border-color,background-color,box-shadow] duration-200 hover:border-site-line-hover focus:border-site-blue-500 focus:bg-white focus:ring-4 focus:ring-site-blue-500/15';
 
 function openDatePicker(input: HTMLInputElement | null) {
   if (!input) return;
@@ -38,86 +46,97 @@ export default function DateFilterModal({
   dateEndRef,
   formatDate,
 }: DateFilterModalProps) {
-  if (!isOpen) return null;
-
+  const titleId = useId();
+  const startTriggerRef = useRef<HTMLButtonElement>(null);
   const invalidRange = Boolean(dateStart && dateEnd && dateStart > dateEnd);
+  const canApply = Boolean(dateStart && dateEnd && !invalidRange);
 
   return (
-    <div
-      className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Filter tanggal"
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      title="Pilih Rentang Tanggal"
+      titleId={titleId}
+      size="sm"
+      initialFocusRef={startTriggerRef}
     >
-      <div className="bg-white rounded-lg p-6 px-6 md:px-6 w-full max-w-xs md:max-w-sm shadow-lg mx-2">
-        <h2 className="text-lg font-semibold mb-4">Pilih Rentang Tanggal</h2>
-        <div className="flex flex-col gap-4 mb-6">
-          <div>
-            <label className="block mb-2 font-medium">Tanggal Awal</label>
-            <button
-              type="button"
-              className="flex items-center gap-2 border border-primary text-primary bg-secondary rounded-4xl pl-4 pr-4 py-2 w-full outline-none cursor-pointer"
-              onClick={() => openDatePicker(dateStartRef.current)}
-            >
-              <img src="/icons/date-blue.svg" alt="date" className="w-4 h-4" />
-              <span className={dateStart ? '' : 'text-primary/80'}>
-                {dateStart ? formatDate(dateStart) : 'Pilih tanggal awal'}
-              </span>
-            </button>
-            <input
-              type="date"
-              ref={dateStartRef}
-              aria-label="Tanggal awal"
-              className="absolute opacity-0 pointer-events-none w-0 h-0"
-              value={dateStart}
-              max={dateEnd || undefined}
-              onChange={(e) => onDateStartChange(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="block mb-2 font-medium">Tanggal Akhir</label>
-            <button
-              type="button"
-              className="flex items-center gap-2 border border-primary text-primary bg-secondary rounded-4xl pl-4 pr-4 py-2 w-full outline-none cursor-pointer"
-              onClick={() => openDatePicker(dateEndRef.current)}
-            >
-              <img src="/icons/date-blue.svg" alt="date" className="w-4 h-4" />
-              <span className={dateEnd ? '' : 'text-primary/80'}>
-                {dateEnd ? formatDate(dateEnd) : 'Pilih tanggal akhir'}
-              </span>
-            </button>
-            <input
-              type="date"
-              ref={dateEndRef}
-              aria-label="Tanggal akhir"
-              className="absolute opacity-0 pointer-events-none w-0 h-0"
-              value={dateEnd}
-              min={dateStart || undefined}
-              onChange={(e) => onDateEndChange(e.target.value)}
-            />
-          </div>
-          {invalidRange && (
-            <p className="text-sm text-red-600">Tanggal akhir tidak boleh lebih awal dari tanggal awal.</p>
-          )}
-        </div>
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            className="cursor-pointer px-4 py-2 rounded-4xl bg-secondary border border-primary text-primary"
-            onClick={onClose}
+      <div className="mb-6 flex flex-col gap-4">
+        <div>
+          <label
+            htmlFor="admin-date-start-trigger"
+            className="mb-2 block text-sm font-semibold text-site-ink"
           >
-            Batal
-          </button>
+            Tanggal Awal
+          </label>
           <button
+            ref={startTriggerRef}
+            id="admin-date-start-trigger"
             type="button"
-            className="disabled:bg-primary/50 cursor-pointer px-4 py-2 rounded-4xl bg-primary text-white hover:bg-primary/80 disabled:cursor-not-allowed"
-            onClick={onApply}
-            disabled={!dateStart || !dateEnd || invalidRange}
+            className={DATE_TRIGGER_CLASS}
+            onClick={() => openDatePicker(dateStartRef.current)}
           >
-            Terapkan
+            <CalendarIcon className="h-4 w-4 shrink-0 text-site-blue-500" />
+            <span className={dateStart ? 'text-site-navy' : 'font-medium text-site-muted'}>
+              {dateStart ? formatDate(dateStart) : 'Pilih tanggal awal'}
+            </span>
           </button>
+          <input
+            type="date"
+            ref={dateStartRef}
+            aria-label="Tanggal awal"
+            className="pointer-events-none absolute h-0 w-0 opacity-0"
+            value={dateStart}
+            max={dateEnd || undefined}
+            onChange={(e) => onDateStartChange(e.target.value)}
+          />
         </div>
+        <div>
+          <label
+            htmlFor="admin-date-end-trigger"
+            className="mb-2 block text-sm font-semibold text-site-ink"
+          >
+            Tanggal Akhir
+          </label>
+          <button
+            id="admin-date-end-trigger"
+            type="button"
+            className={DATE_TRIGGER_CLASS}
+            onClick={() => openDatePicker(dateEndRef.current)}
+          >
+            <CalendarIcon className="h-4 w-4 shrink-0 text-site-blue-500" />
+            <span className={dateEnd ? 'text-site-navy' : 'font-medium text-site-muted'}>
+              {dateEnd ? formatDate(dateEnd) : 'Pilih tanggal akhir'}
+            </span>
+          </button>
+          <input
+            type="date"
+            ref={dateEndRef}
+            aria-label="Tanggal akhir"
+            className="pointer-events-none absolute h-0 w-0 opacity-0"
+            value={dateEnd}
+            min={dateStart || undefined}
+            onChange={(e) => onDateEndChange(e.target.value)}
+          />
+        </div>
+        {invalidRange && (
+          <p className="text-sm leading-relaxed font-semibold text-site-red-strong" role="alert">
+            Tanggal akhir tidak boleh lebih awal dari tanggal awal.
+          </p>
+        )}
       </div>
-    </div>
+      <div className="flex justify-end gap-2">
+        <button type="button" className={ADMIN_BTN_SECONDARY_CLASS} onClick={onClose}>
+          Batal
+        </button>
+        <button
+          type="button"
+          className={ADMIN_BTN_PRIMARY_CLASS}
+          onClick={onApply}
+          disabled={!canApply}
+        >
+          Terapkan
+        </button>
+      </div>
+    </Modal>
   );
 }

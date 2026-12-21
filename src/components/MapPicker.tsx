@@ -17,6 +17,9 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
+const MAP_CANVAS_CLASS =
+  'z-[1] h-[360px] w-full flex-1 [&_.leaflet-control-attribution]:rounded-tl-lg [&_.leaflet-control-attribution]:bg-white/85 [&_.leaflet-control-attribution]:px-2 [&_.leaflet-control-attribution]:py-0.5 [&_.leaflet-control-attribution]:text-[10px] [&_.leaflet-control-attribution]:leading-[1.4] [&_.leaflet-control-attribution]:text-site-slate [&_.leaflet-control-attribution_a]:font-semibold [&_.leaflet-control-attribution_a]:text-site-blue-600 below-560:h-[300px]';
+
 const DEFAULT_MARKER_ICON = L.icon({
   iconRetinaUrl: markerIcon2x,
   iconUrl: markerIcon,
@@ -31,9 +34,9 @@ L.Marker.prototype.options.icon = DEFAULT_MARKER_ICON;
 
 const SITE_MARKER_ICON = L.divIcon({
   className: 'umkm-location-marker',
-  html: `<div style="position:relative;width:28px;height:33px;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.35));">
-    <div style="position:absolute;left:1px;top:0;width:26px;height:26px;border-radius:50% 50% 50% 0;background:#ea4335;border:2px solid #ffffff;box-sizing:border-box;transform:rotate(-45deg);"></div>
-    <div style="position:absolute;left:10px;top:9px;width:8px;height:8px;border-radius:50%;background:#ffffff;"></div>
+  html: `<div style="position:relative;width:28px;height:33px;filter:drop-shadow(0 2px 3px color-mix(in oklab, var(--color-site-navy) 35%, transparent));">
+    <div style="position:absolute;left:1px;top:0;width:26px;height:26px;border-radius:50% 50% 50% 0;background:var(--color-site-marker);border:2px solid var(--color-site-marker-ring);box-sizing:border-box;transform:rotate(-45deg);"></div>
+    <div style="position:absolute;left:10px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--color-site-marker-ring);"></div>
   </div>`,
   iconSize: [28, 33],
   iconAnchor: [14, 32],
@@ -446,20 +449,20 @@ export default function MapPicker({
 
         <div
           ref={wrapperRef}
-          className={`relative isolate overflow-hidden rounded-2xl border border-site-line bg-[#e5e3df] shadow-[0_18px_40px_-30px_rgba(11,37,69,0.5)] ${
+          className={`relative isolate overflow-hidden rounded-2xl border border-site-line bg-site-map shadow-[0_18px_40px_-30px_--alpha(var(--color-site-navy)/50%)] ${
             isFullscreen ? 'flex h-full w-full flex-col rounded-none border-0' : ''
           }`}
         >
           <div
             ref={mapRef}
-            className="z-[1] h-[360px] w-full flex-1 [&_.leaflet-control-attribution]:rounded-tl-lg [&_.leaflet-control-attribution]:bg-white/85 [&_.leaflet-control-attribution]:px-2 [&_.leaflet-control-attribution]:py-0.5 [&_.leaflet-control-attribution]:text-[10px] [&_.leaflet-control-attribution]:leading-[1.4] [&_.leaflet-control-attribution]:text-site-slate [&_.leaflet-control-attribution_a]:font-semibold [&_.leaflet-control-attribution_a]:text-site-blue-600 max-[560px]:h-[300px]"
+            className={MAP_CANVAS_CLASS}
           />
 
           <div
             ref={searchContainerRef}
             className="absolute top-3 left-3 z-[1000] w-[min(320px,calc(100%-24px))]"
           >
-            <div className="flex items-center gap-2 rounded-full border border-black/5 bg-white px-3.5 py-1.5 shadow-[0_2px_10px_rgba(60,64,67,0.3)]">
+            <div className="flex items-center gap-2 rounded-full border border-site-navy/5 bg-white px-3.5 py-1.5 shadow-[0_2px_10px_--alpha(var(--color-site-map-control)/30%)]">
               <Search className="h-[18px] w-[18px] shrink-0 text-site-slate" aria-hidden="true" />
               <input
                 type="text"
@@ -476,7 +479,7 @@ export default function MapPicker({
               />
               {isSearching ? (
                 <LoaderCircle
-                  className="h-4 w-4 shrink-0 animate-spin text-site-blue-500"
+                  className="h-4 w-4 shrink-0 animate-spin text-site-blue-500 motion-reduce:[animation-duration:2.4s]"
                   aria-hidden="true"
                 />
               ) : searchQuery ? (
@@ -492,11 +495,11 @@ export default function MapPicker({
             </div>
 
             {showDropdown && (
-              <div className="mt-2 overflow-hidden rounded-2xl border border-site-line bg-white shadow-[0_20px_44px_-24px_rgba(11,37,69,0.5)]">
+              <div className="mt-2 overflow-hidden rounded-2xl border border-site-line bg-white shadow-[0_20px_44px_-24px_--alpha(var(--color-site-navy)/50%)]">
                 {isSearching ? (
                   <div className="flex items-center gap-2 px-3.5 py-3 text-[12.5px] leading-[1.5] text-site-slate">
                     <LoaderCircle
-                      className="h-4 w-4 shrink-0 animate-spin text-site-blue-500"
+                      className="h-4 w-4 shrink-0 animate-spin text-site-blue-500 motion-reduce:[animation-duration:2.4s]"
                       aria-hidden="true"
                     />
                     Mencari lokasi...
@@ -544,21 +547,25 @@ export default function MapPicker({
                   onClick={() => setCurrentMapStyle(option.value)}
                   aria-pressed={isActive}
                   title={`Tampilan ${option.label}`}
-                  className={`relative h-[58px] w-[58px] cursor-pointer overflow-hidden rounded-lg border-2 bg-site-blue-50 shadow-[0_2px_8px_rgba(60,64,67,0.35)] transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-blue-500 ${
+                  className={`relative h-[58px] w-[58px] cursor-pointer overflow-hidden rounded-lg border-2 bg-site-blue-50 shadow-[0_2px_8px_--alpha(var(--color-site-map-control)/35%)] transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-blue-500 ${
                     isActive ? 'border-site-blue-500' : 'border-white'
                   }`}
                 >
                   <img
                     src={option.thumbnail}
                     alt=""
+                    width={58}
+                    height={58}
+                    loading="lazy"
+                    decoding="async"
                     className="absolute inset-0 h-full w-full object-cover"
                     aria-hidden="true"
                   />
                   <span
-                    className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(0,0,0,0.62)_100%)]"
+                    className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,--alpha(var(--color-black)/62%)_100%)]"
                     aria-hidden="true"
                   />
-                  <span className="absolute right-1 bottom-1 left-1 truncate text-left text-[10px] leading-[1.2] font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+                  <span className="absolute right-1 bottom-1 left-1 truncate text-left text-[10px] leading-[1.2] font-bold text-white drop-shadow-[0_1px_2px_--alpha(var(--color-black)/60%)]">
                     {option.label}
                   </span>
                   {isActive && (
@@ -581,10 +588,13 @@ export default function MapPicker({
               disabled={isLocating}
               aria-label="Gunakan lokasi saya"
               title="Lokasi saya"
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-black/5 bg-white text-site-slate shadow-[0_2px_8px_rgba(60,64,67,0.3)] transition-colors hover:text-site-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-blue-500 disabled:cursor-wait disabled:opacity-70"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-site-navy/5 bg-white text-site-slate shadow-[0_2px_8px_--alpha(var(--color-site-map-control)/30%)] transition-colors hover:text-site-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-blue-500 disabled:cursor-wait disabled:opacity-70"
             >
               {isLocating ? (
-                <LoaderCircle className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
+                <LoaderCircle
+                  className="h-[18px] w-[18px] animate-spin motion-reduce:[animation-duration:2.4s]"
+                  aria-hidden="true"
+                />
               ) : (
                 <LocateFixed className="h-[18px] w-[18px]" aria-hidden="true" />
               )}
@@ -595,7 +605,7 @@ export default function MapPicker({
               onClick={toggleFullscreen}
               aria-label={isFullscreen ? 'Keluar dari layar penuh' : 'Buka layar penuh'}
               title={isFullscreen ? 'Keluar dari layar penuh' : 'Layar penuh'}
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-black/5 bg-white text-site-slate shadow-[0_2px_8px_rgba(60,64,67,0.3)] transition-colors hover:text-site-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-blue-500"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-site-navy/5 bg-white text-site-slate shadow-[0_2px_8px_--alpha(var(--color-site-map-control)/30%)] transition-colors hover:text-site-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-blue-500"
             >
               {isFullscreen ? (
                 <Minimize2 className="h-[17px] w-[17px]" aria-hidden="true" />
@@ -604,7 +614,7 @@ export default function MapPicker({
               )}
             </button>
 
-            <div className="flex flex-col overflow-hidden rounded-lg border border-black/5 bg-white shadow-[0_2px_8px_rgba(60,64,67,0.3)]">
+            <div className="flex flex-col overflow-hidden rounded-lg border border-site-navy/5 bg-white shadow-[0_2px_8px_--alpha(var(--color-site-map-control)/30%)]">
               <button
                 type="button"
                 onClick={() => mapInstanceRef.current?.zoomIn()}
@@ -631,10 +641,10 @@ export default function MapPicker({
         </div>
 
         <div
-          className="grid grid-cols-2 gap-2.5 max-[560px]:grid-cols-1"
+          className="grid grid-cols-2 gap-2.5 below-560:grid-cols-1"
           aria-live="polite"
         >
-          <div className="flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-site-line bg-[#f8fbff] px-3.5 py-[9px]">
+          <div className="flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-site-line bg-site-blue-25 px-3.5 py-[9px]">
             <span className="text-[11px] leading-[1.4] font-bold uppercase tracking-[0.08em] text-site-slate">
               Latitude
             </span>
@@ -645,7 +655,7 @@ export default function MapPicker({
               {coordinates.lat.toFixed(6)}
             </span>
           </div>
-          <div className="flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-site-line bg-[#f8fbff] px-3.5 py-[9px]">
+          <div className="flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-site-line bg-site-blue-25 px-3.5 py-[9px]">
             <span className="text-[11px] leading-[1.4] font-bold uppercase tracking-[0.08em] text-site-slate">
               Longitude
             </span>
@@ -664,59 +674,52 @@ export default function MapPicker({
   return (
     <div className="w-full">
       <div className="mb-4">
-        <label className="block text-xl font-semibold text-black mb-2">Pilih Lokasi di Peta</label>
-        <div className="text-sm text-gray-600 mb-2">Klik pada peta untuk memilih lokasi UMKM</div>
+        <span className="mb-2 block text-base font-bold text-site-navy">
+          Pilih Lokasi di Peta
+        </span>
+        <div className="mb-2 text-sm leading-relaxed text-site-slate">
+          Klik pada peta untuk memilih lokasi UMKM
+        </div>
 
         {/* Map Style Selector */}
-        <div className="flex gap-2 mt-3">
-          <button
-            type="button"
-            onClick={() => setCurrentMapStyle('street')}
-            className={`px-3 py-1 text-xs rounded-md transition-colors ${
-              currentMapStyle === 'street'
-                ? 'bg-primary text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            Street
-          </button>
-          <button
-            type="button"
-            onClick={() => setCurrentMapStyle('satellite')}
-            className={`px-3 py-1 text-xs rounded-md transition-colors ${
-              currentMapStyle === 'satellite'
-                ? 'bg-primary text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            Satellite
-          </button>
-          <button
-            type="button"
-            onClick={() => setCurrentMapStyle('osm')}
-            className={`px-3 py-1 text-xs rounded-md transition-colors ${
-              currentMapStyle === 'osm'
-                ? 'bg-primary text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            OSM
-          </button>
+        <div className="mt-3 flex gap-2" role="group" aria-label="Gaya peta">
+          {(
+            [
+              { value: 'street', label: 'Street' },
+              { value: 'satellite', label: 'Satellite' },
+              { value: 'osm', label: 'OSM' },
+            ] as const
+          ).map((option) => {
+            const isActive = currentMapStyle === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setCurrentMapStyle(option.value)}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-site-blue-500 text-white'
+                    : 'bg-site-blue-50 text-site-ink hover:bg-site-blue-100'
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div
         ref={mapRef}
-        className="w-full h-64 md:h-80 border border-gray-300 rounded-lg"
+        className="h-64 w-full overflow-hidden rounded-xl border border-site-line-strong bg-site-map md:h-80"
         style={{ zIndex: 1 }}
       />
 
-      <div className="mt-3 p-3 bg-gray-50 rounded-lg">
-        <div className="text-sm text-gray-600">
-          <strong>Koordinat yang dipilih:</strong>
-        </div>
-        <div className="text-sm font-mono">Latitude: {coordinates.lat.toFixed(6)}</div>
-        <div className="text-sm font-mono">Longitude: {coordinates.lng.toFixed(6)}</div>
+      <div className="mt-3 rounded-xl border border-site-line bg-site-blue-25 p-3 text-sm leading-relaxed text-site-slate">
+        <div className="font-semibold text-site-ink">Koordinat yang dipilih:</div>
+        <div className="font-mono text-site-navy">Latitude: {coordinates.lat.toFixed(6)}</div>
+        <div className="font-mono text-site-navy">Longitude: {coordinates.lng.toFixed(6)}</div>
       </div>
     </div>
   );

@@ -1,19 +1,21 @@
 import { useRef } from 'react';
 import CtaSection from './components/CtaSection';
 import HeroSection from './components/HeroSection';
-import Footer from '@/components/layout/Footer';
-import Navbar from '@/components/layout/Navbar';
 import NewsSection from './components/NewsSection';
 import UmkmSection from './components/UmkmSection';
+import PageHero from '@/components/site/PageHero';
+import SiteContainer from '@/components/site/SiteContainer';
+import SiteLayout from '@/components/site/SiteLayout';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { useDashboard } from '@/hooks/useDashboard';
 import { useCategories, useUmkm } from '@/hooks/useUmkm';
+import { usePageMeta } from '@/hooks/usePageMeta';
 import { prefersReducedMotion } from '@/utils/motion';
-import './home.css';
 
-const REVEAL_OPTIONS = { selector: '[data-hp-reveal]' } as const;
+const REVEAL_OPTIONS = { selector: '[data-reveal]' } as const;
 
 export default function Home() {
+  usePageMeta();
   const { data, isLoading, isError } = useDashboard();
   const { data: allUmkm, isLoading: isUmkmLoading } = useUmkm();
   const { data: categories, isLoading: isCategoriesLoading } = useCategories();
@@ -49,31 +51,34 @@ export default function Home() {
   };
 
   return (
-    <div className="home-page hp-anim-ready" ref={pageRef}>
-      <Navbar />
-      <div className="hp-hero-wrap">
-        <div className="hp-container">
-          <HeroSection
-            stats={stats}
-            statsLoading={statsLoading}
-            featuredUmkm={umkmPreview[0]}
-            onExplore={scrollToUmkm}
-          />
-        </div>
-      </div>
+    <SiteLayout pageRef={pageRef} footerReveal navbarAnimated>
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+        <PageHero mask={52} dotOpacityClassName="before:opacity-50">
+          <SiteContainer>
+            <HeroSection
+              stats={stats}
+              statsLoading={statsLoading}
+              featuredUmkm={umkmPreview[0]}
+              onExplore={scrollToUmkm}
+            />
+          </SiteContainer>
+        </PageHero>
 
-      {isError && (
-        <div className="hp-container">
-          <p className="hp-alert" role="alert">
-            Gagal memuat data terbaru. Silakan muat ulang halaman.
-          </p>
-        </div>
-      )}
+        {isError && (
+          <SiteContainer>
+            <p
+              className="mt-0 mb-2 rounded-2xl border border-site-red-border bg-site-red-soft px-[18px] py-3.5 text-sm font-semibold text-site-red-ink"
+              role="alert"
+            >
+              Gagal memuat data terbaru. Silakan muat ulang halaman.
+            </p>
+          </SiteContainer>
+        )}
 
-      <NewsSection newsItems={newsItems} isLoading={isLoading} />
-      <UmkmSection umkmItems={umkmPreview} isLoading={isLoading} sectionRef={umkmSectionRef} />
-      <CtaSection />
-      <Footer reveal />
-    </div>
+        <NewsSection newsItems={newsItems} isLoading={isLoading} />
+        <UmkmSection umkmItems={umkmPreview} isLoading={isLoading} sectionRef={umkmSectionRef} />
+        <CtaSection />
+      </main>
+    </SiteLayout>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ImagePlus } from 'lucide-react';
+import ResponsiveImage from '@/components/site/ResponsiveImage';
 import {
   ACCEPTED_IMAGE_ATTR,
   ACCEPTED_IMAGE_MIME_TYPES,
@@ -18,9 +19,13 @@ interface ImageUploadProps {
   id?: string;
   variant?: 'default' | 'site';
   compact?: boolean;
+  'aria-describedby'?: string;
 }
 
 const IMAGE_EXTENSION_REGEX = /\.(jpe?g|png|webp)$/i;
+
+const SITE_UPLOAD_BUTTON_CLASS =
+  'group relative flex w-full cursor-pointer items-center justify-center overflow-hidden border-[1.5px] border-dashed border-site-line-hover bg-[linear-gradient(180deg,var(--color-site-surface-soft),var(--color-site-blue-25))] text-site-ink transition-[border-color,background-color,box-shadow] duration-200 hover:border-site-blue-400 hover:bg-site-blue-25 hover:bg-none hover:shadow-[0_14px_30px_-24px_--alpha(var(--color-site-navy)/50%)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-site-blue-500';
 
 export default function ImageUpload({
   value,
@@ -32,6 +37,7 @@ export default function ImageUpload({
   id,
   variant = 'default',
   compact = false,
+  'aria-describedby': ariaDescribedBy,
 }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(currentImage || null);
@@ -81,14 +87,21 @@ export default function ImageUpload({
           id={id}
           type="button"
           onClick={() => inputRef.current?.click()}
-          className={`group relative flex w-full cursor-pointer items-center justify-center overflow-hidden border-[1.5px] border-dashed border-[#b9cde4] bg-[linear-gradient(180deg,#fbfdff,#f3f8fe)] text-site-ink transition-[border-color,background-color,box-shadow] duration-200 hover:border-site-blue-400 hover:bg-[#f7fbff] hover:bg-none hover:shadow-[0_14px_30px_-24px_rgba(11,37,69,0.5)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-site-blue-500 ${
+          className={`${SITE_UPLOAD_BUTTON_CLASS} ${
             compact ? 'min-h-[132px] rounded-[14px] p-3.5' : 'min-h-[210px] rounded-[18px] p-5'
           }`}
           aria-label={label ? `${label}: ${placeholder}` : placeholder}
+          aria-describedby={ariaDescribedBy}
         >
           {preview ? (
             <>
-              <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <ResponsiveImage
+                src={preview}
+                alt=""
+                widths={[240, 480, 800]}
+                sizes="(max-width: 640px) 92vw, 320px"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
               <span
                 className={`absolute z-[1] rounded-full bg-site-navy/80 font-bold leading-[1.3] text-white backdrop-blur-[6px] ${
                   compact ? 'right-2 bottom-2 px-2.5 py-[5px] text-[11px]' : 'right-3 bottom-3 px-3.5 py-[7px] text-xs'
@@ -143,19 +156,29 @@ export default function ImageUpload({
 
   return (
     <div className="flex flex-col gap-2">
-      {label && <span className="font-bold text-xl mb-2">{label}</span>}
+      {label && <span className="mb-1 block text-base font-bold text-site-navy">{label}</span>}
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className={`${sizeClass} border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center cursor-pointer bg-gray-50 hover:border-primary transition overflow-hidden`}
+        aria-label={`${label ? `${label}: ` : ''}${placeholder}`}
+        aria-describedby={ariaDescribedBy}
+        className={`${sizeClass} flex cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-site-line-strong bg-site-surface-soft transition-[border-color,background-color] duration-200 hover:border-site-blue-400 hover:bg-site-blue-25`}
       >
         {preview ? (
-          <img src={preview} alt="Preview" className="object-cover w-full h-full rounded-lg" />
+          <ResponsiveImage
+            src={preview}
+            alt="Preview"
+            widths={[320, 640, 960]}
+            sizes="(max-width: 768px) 100vw, 640px"
+            className="h-full w-full object-cover"
+          />
         ) : (
-          <span className="text-gray-400 text-center text-xs px-2">{placeholder}</span>
+          <span className="px-3 text-center text-xs leading-relaxed text-site-muted">
+            {placeholder}
+          </span>
         )}
       </button>
-      <span className="text-xs text-gray-500">
+      <span className="text-xs leading-relaxed text-site-slate">
         Format JPG, PNG, atau WebP. Maksimal {MAX_IMAGE_SIZE_MB}MB.
       </span>
       <input

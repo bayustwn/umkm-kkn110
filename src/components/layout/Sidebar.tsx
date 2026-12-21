@@ -1,8 +1,48 @@
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { useUserInfo, useUpdateProfile, useLogout } from '@/hooks/useAuth';
+import {
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Newspaper,
+  Settings,
+  Store,
+  X,
+} from 'lucide-react';
+import Modal from '@/components/admin/Modal';
+import {
+  ADMIN_BTN_PRIMARY_CLASS,
+  ADMIN_BTN_SECONDARY_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+} from '@/components/admin/styles';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useLogout, useUpdateProfile, useUserInfo } from '@/hooks/useAuth';
+
+const SETTINGS_PATH = '/admin/pengaturan';
+
+const MENU_ITEMS: ReadonlyArray<{
+  path: string;
+  name: string;
+  Icon: typeof LayoutDashboard;
+  isSettings?: boolean;
+}> = [
+  { path: '/admin/dashboard', name: 'Dashboard', Icon: LayoutDashboard },
+  { path: '/admin/berita', name: 'Berita', Icon: Newspaper },
+  { path: '/admin/umkm', name: 'UMKM', Icon: Store },
+  { path: SETTINGS_PATH, name: 'Pengaturan', Icon: Settings, isSettings: true },
+];
+
+const INITIAL_USER_DATA = {
+  telp: '',
+  email: '',
+  instagram: '',
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: '',
+};
 
 export default function Sidebar() {
   const location = useLocation();
@@ -14,13 +54,16 @@ export default function Sidebar() {
   const [isOpen, setIsOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [userData, setUserData] = useState({
-    telp: '',
-    email: '',
-    instagram: '',
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
+  const [userData, setUserData] = useState(INITIAL_USER_DATA);
+
+  const sidebarRef = useRef<HTMLElement>(null);
+  const closeMenuRef = useRef<HTMLButtonElement>(null);
+  const firstSettingsInputRef = useRef<HTMLInputElement>(null);
+
+  useFocusTrap(sidebarRef, {
+    active: isOpen,
+    onEscape: () => setIsOpen(false),
+    initialFocusRef: closeMenuRef,
   });
 
   useEffect(() => {
@@ -33,6 +76,16 @@ export default function Sidebar() {
       }));
     }
   }, [showSettingsModal, userInfo]);
+
+  const closeSettingsModal = () => {
+    setShowSettingsModal(false);
+    setUserData((prev) => ({
+      ...prev,
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    }));
+  };
 
   const handleUpdateProfile = () => {
     if (userData.newPassword && userData.newPassword !== userData.confirmPassword) {
@@ -58,13 +111,7 @@ export default function Sidebar() {
 
     updateProfile.mutate(data, {
       onSuccess: () => {
-        setShowSettingsModal(false);
-        setUserData((prev) => ({
-          ...prev,
-          currentPassword: '',
-          newPassword: '',
-          confirmPassword: '',
-        }));
+        closeSettingsModal();
       },
     });
   };
@@ -74,161 +121,155 @@ export default function Sidebar() {
     setIsOpen(false);
   };
 
-  const menuItems = [
-    { path: '/admin/dashboard', name: 'Dashboard', icon: '/icons/dashboard.svg' },
-    { path: '/admin/berita', name: 'Berita', icon: '/icons/news.svg' },
-    { path: '/admin/umkm', name: 'UMKM', icon: '/icons/product-admin.svg' },
-    {
-      path: '/admin/pengaturan',
-      name: 'Pengaturan',
-      icon: '/icons/settings.svg',
-      isSettings: true,
-    },
-  ];
+  const isRouteActive = (path: string) =>
+    location.pathname === path || location.pathname.startsWith(`${path}/`);
 
   return (
     <>
-      {showSettingsModal && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center">
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => setShowSettingsModal(false)}
-          />
-          <div className="relative bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
-            <div className="text-center mb-6">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 mb-4">
-                <svg
-                  className="w-6 h-6 text-primary"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Pengaturan Profil</h3>
-              <p className="text-sm text-gray-600">Perbarui informasi profil Anda</p>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleUpdateProfile();
-              }}
-              className="space-y-4"
-            >
+      <Modal
+        open={showSettingsModal}
+        onClose={closeSettingsModal}
+        title="Pengaturan Profil"
+        size="md"
+        initialFocusRef={firstSettingsInputRef}
+        showCloseButton
+        closeLabel="Tutup pengaturan profil"
+      >
+        <p className="mb-5 text-sm leading-relaxed text-site-slate">
+          Perbarui informasi profil Anda
+        </p>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleUpdateProfile();
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label htmlFor="settings-telp" className={ADMIN_LABEL_CLASS}>
+              Nomor Telepon
+            </label>
+            <input
+              ref={firstSettingsInputRef}
+              id="settings-telp"
+              type="tel"
+              autoComplete="tel"
+              value={userData.telp}
+              onChange={(event) =>
+                setUserData((prev) => ({ ...prev, telp: event.target.value }))
+              }
+              className={ADMIN_INPUT_CLASS}
+              placeholder="Masukkan nomor telepon"
+              maxLength={30}
+            />
+          </div>
+          <div>
+            <label htmlFor="settings-email" className={ADMIN_LABEL_CLASS}>
+              Email
+            </label>
+            <input
+              id="settings-email"
+              type="email"
+              autoComplete="email"
+              value={userData.email}
+              onChange={(event) =>
+                setUserData((prev) => ({ ...prev, email: event.target.value }))
+              }
+              className={ADMIN_INPUT_CLASS}
+              placeholder="Masukkan email"
+              maxLength={191}
+            />
+          </div>
+          <div>
+            <label htmlFor="settings-instagram" className={ADMIN_LABEL_CLASS}>
+              Instagram
+            </label>
+            <input
+              id="settings-instagram"
+              type="text"
+              autoComplete="off"
+              value={userData.instagram}
+              onChange={(event) =>
+                setUserData((prev) => ({ ...prev, instagram: event.target.value }))
+              }
+              className={ADMIN_INPUT_CLASS}
+              placeholder="Masukkan username Instagram"
+              maxLength={100}
+            />
+          </div>
+          <div className="border-t border-site-line pt-4">
+            <h3 className="mb-3 text-sm font-bold text-site-ink">Ubah Password</h3>
+            <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nomor Telepon
+                <label htmlFor="settings-current-password" className={ADMIN_LABEL_CLASS}>
+                  Password Saat Ini
                 </label>
                 <input
-                  type="tel"
-                  value={userData.telp}
-                  onChange={(e) => setUserData((prev) => ({ ...prev, telp: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  placeholder="Masukkan nomor telepon"
-                  maxLength={30}
+                  id="settings-current-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={userData.currentPassword}
+                  onChange={(event) =>
+                    setUserData((prev) => ({
+                      ...prev,
+                      currentPassword: event.target.value,
+                    }))
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                  placeholder="Masukkan password saat ini"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <label htmlFor="settings-new-password" className={ADMIN_LABEL_CLASS}>
+                  Password Baru
+                </label>
                 <input
-                  type="email"
-                  value={userData.email}
-                  onChange={(e) => setUserData((prev) => ({ ...prev, email: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  placeholder="Masukkan email"
-                  maxLength={191}
+                  id="settings-new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={userData.newPassword}
+                  onChange={(event) =>
+                    setUserData((prev) => ({ ...prev, newPassword: event.target.value }))
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                  placeholder="Masukkan password baru"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Instagram</label>
+                <label htmlFor="settings-confirm-password" className={ADMIN_LABEL_CLASS}>
+                  Konfirmasi Password Baru
+                </label>
                 <input
-                  type="text"
-                  value={userData.instagram}
-                  onChange={(e) => setUserData((prev) => ({ ...prev, instagram: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  placeholder="Masukkan username Instagram"
-                  maxLength={100}
+                  id="settings-confirm-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={userData.confirmPassword}
+                  onChange={(event) =>
+                    setUserData((prev) => ({
+                      ...prev,
+                      confirmPassword: event.target.value,
+                    }))
+                  }
+                  className={ADMIN_INPUT_CLASS}
+                  placeholder="Konfirmasi password baru"
                 />
               </div>
-              <div className="border-t pt-4">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Ubah Password</h4>
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Password Saat Ini
-                    </label>
-                    <input
-                      type="password"
-                      value={userData.currentPassword}
-                      onChange={(e) =>
-                        setUserData((prev) => ({ ...prev, currentPassword: e.target.value }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                      placeholder="Masukkan password saat ini"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Password Baru
-                    </label>
-                    <input
-                      type="password"
-                      value={userData.newPassword}
-                      onChange={(e) =>
-                        setUserData((prev) => ({ ...prev, newPassword: e.target.value }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                      placeholder="Masukkan password baru"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Konfirmasi Password Baru
-                    </label>
-                    <input
-                      type="password"
-                      value={userData.confirmPassword}
-                      onChange={(e) =>
-                        setUserData((prev) => ({ ...prev, confirmPassword: e.target.value }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                      placeholder="Konfirmasi password baru"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-2 justify-center pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowSettingsModal(false)}
-                  className="cursor-pointer px-4 py-2 text-sm font-medium text-primary bg-primary/10 border border-primary rounded-full hover:bg-gray-200 transition-colors"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={updateProfile.isPending}
-                  className="cursor-pointer px-4 py-2 text-sm font-medium text-white bg-primary rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {updateProfile.isPending ? 'Menyimpan...' : 'Simpan'}
-                </button>
-              </div>
-            </form>
+            </div>
           </div>
-        </div>
-      )}
+          <div className="flex justify-center gap-2 pt-4">
+            <button type="button" onClick={closeSettingsModal} className={ADMIN_BTN_SECONDARY_CLASS}>
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={updateProfile.isPending}
+              className={ADMIN_BTN_PRIMARY_CLASS}
+            >
+              {updateProfile.isPending ? 'Menyimpan...' : 'Simpan'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       <ConfirmModal
         isOpen={showLogoutModal}
@@ -244,60 +285,109 @@ export default function Sidebar() {
       />
 
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg"
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        className="fixed top-4 left-4 z-50 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-site-line bg-white text-site-navy shadow-[0_14px_30px_-20px_--alpha(var(--color-site-navy)/55%)] md:hidden"
+        aria-label={isOpen ? 'Tutup menu admin' : 'Buka menu admin'}
+        aria-expanded={isOpen}
+        aria-controls="admin-sidebar"
       >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 6h16M4 12h16M4 18h16"
-          />
-        </svg>
+        {isOpen ? (
+          <X className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        )}
       </button>
 
       {isOpen && (
         <div
-          className="md:hidden fixed inset-0 bg-black/50 z-40"
+          className="fixed inset-0 z-40 bg-site-navy/50 md:hidden"
           onClick={() => setIsOpen(false)}
+          aria-hidden="true"
         />
       )}
 
-      <div
-        className={`bg-white shadow-lg h-full fixed left-0 top-0 z-50 transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 w-64 shrink-0`}
+      <aside
+        ref={sidebarRef}
+        id="admin-sidebar"
+        className={`fixed top-0 left-0 z-50 flex h-full w-64 shrink-0 flex-col border-r border-site-line bg-white shadow-[0_20px_50px_-36px_--alpha(var(--color-site-navy)/45%)] transition-[transform,visibility] duration-300 ease-out md:visible md:translate-x-0 ${
+          isOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
+        }`}
+        aria-label="Navigasi admin"
       >
-        <div className="p-6 border-b border-gray-200">
-          <h1 className="text-xl font-bold text-primary">Admin Panel</h1>
-          <p className="text-sm text-gray-600">UMKM Manukan Wetan</p>
-        </div>
-        <nav className="mt-6">
-          <ul className="space-y-2 px-4">
-            {menuItems.map((item) => (
-              <li key={item.path}>
-                <button
-                  onClick={() =>
-                    item.isSettings ? setShowSettingsModal(true) : handleMenuClick(item.path)
-                  }
-                  className={`w-full text-sm cursor-pointer flex items-center px-4 py-3 rounded-lg transition-all duration-200 ${location.pathname === item.path ? 'bg-primary/10 text-primary' : 'text-gray-700 hover:bg-gray-100'}`}
-                >
-                  <img src={item.icon} alt={item.name} className="w-4 h-4 mr-3" />
-                  <span className="font-medium">{item.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="absolute bottom-6 left-0 right-0 px-4">
+        <div className="flex items-start justify-between gap-3 border-b border-site-line p-6">
+          <div>
+            <div className="text-xl leading-tight font-extrabold tracking-[-0.02em] text-site-blue-600">
+              Admin Panel
+            </div>
+            <p className="mt-1 text-sm text-site-slate">UMKM Manukan Wetan</p>
+          </div>
           <button
-            onClick={() => setShowLogoutModal(true)}
-            className="w-full flex cursor-pointer text-sm items-center px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition-all duration-200"
+            ref={closeMenuRef}
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-site-line bg-white text-site-slate transition-colors hover:bg-site-blue-50 hover:text-site-blue-600 md:hidden"
+            aria-label="Tutup menu admin"
           >
-            <img src="/icons/logout.svg" alt="Logout" className="w-4 h-4 mr-3" />
-            <span className="font-medium">Logout</span>
+            <X className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
         </div>
-      </div>
+
+        <nav className="mt-6 flex-1 overflow-y-auto" aria-label="Menu utama admin">
+          <ul className="space-y-2 px-4">
+            {MENU_ITEMS.map((item) => {
+              const { Icon } = item;
+              if (item.isSettings) {
+                return (
+                  <li key={item.path}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsOpen(false);
+                        setShowSettingsModal(true);
+                      }}
+                      className="flex w-full cursor-pointer items-center rounded-xl px-4 py-3 text-sm font-semibold text-site-ink transition-colors hover:bg-site-blue-50 hover:text-site-blue-600"
+                    >
+                      <Icon className="mr-3 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                      <span>{item.name}</span>
+                    </button>
+                  </li>
+                );
+              }
+
+              return (
+                <li key={item.path}>
+                  <NavLink
+                    to={item.path}
+                    onClick={() => handleMenuClick(item.path)}
+                    className={() =>
+                      `flex w-full items-center rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
+                        isRouteActive(item.path)
+                          ? 'bg-site-blue-100 text-site-blue-700'
+                          : 'text-site-ink hover:bg-site-blue-50 hover:text-site-blue-600'
+                      }`
+                    }
+                  >
+                    <Icon className="mr-3 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                    <span>{item.name}</span>
+                  </NavLink>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="border-t border-site-line p-4">
+          <button
+            type="button"
+            onClick={() => setShowLogoutModal(true)}
+            className="flex w-full cursor-pointer items-center rounded-xl px-4 py-3 text-sm font-semibold text-site-red-strong transition-colors hover:bg-site-red-soft"
+          >
+            <LogOut className="mr-3 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
     </>
   );
 }

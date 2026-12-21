@@ -1,4 +1,11 @@
-import type { ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
+import { Check, Plus, Trash2 } from 'lucide-react';
+import Modal from '@/components/admin/Modal';
+import {
+  ADMIN_BTN_DANGER_CLASS,
+  ADMIN_BTN_PRIMARY_CLASS,
+  ADMIN_BTN_SECONDARY_CLASS,
+} from '@/components/admin/styles';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -12,26 +19,26 @@ interface ConfirmModalProps {
   variant?: 'danger' | 'success' | 'primary';
 }
 
-const variantStyles = {
+const VARIANT_STYLES = {
   danger: {
-    iconBg: 'bg-red-100',
-    iconColor: 'text-red-600',
-    buttonBg: 'bg-red-600 hover:bg-red-700',
-    icon: 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+    iconBg: 'bg-site-red-soft',
+    iconColor: 'text-site-red-strong',
+    button: ADMIN_BTN_DANGER_CLASS,
+    Icon: Trash2,
   },
   success: {
-    iconBg: 'bg-green-100',
-    iconColor: 'text-green-600',
-    buttonBg: 'bg-green-600 hover:bg-green-700',
-    icon: 'M5 13l4 4L19 7',
+    iconBg: 'bg-site-green-soft',
+    iconColor: 'text-site-green',
+    button: ADMIN_BTN_PRIMARY_CLASS,
+    Icon: Check,
   },
   primary: {
-    iconBg: 'bg-primary/10',
-    iconColor: 'text-primary',
-    buttonBg: 'bg-primary hover:bg-primary/90',
-    icon: 'M12 6v6m0 0v6m0-6h6m-6 0H6',
+    iconBg: 'bg-site-blue-100',
+    iconColor: 'text-site-blue-600',
+    button: ADMIN_BTN_PRIMARY_CLASS,
+    Icon: Plus,
   },
-};
+} as const;
 
 export default function ConfirmModal({
   isOpen,
@@ -44,54 +51,57 @@ export default function ConfirmModal({
   isLoading = false,
   variant = 'danger',
 }: ConfirmModalProps) {
-  if (!isOpen) return null;
-
-  const style = variantStyles[variant];
+  const titleId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const style = VARIANT_STYLES[variant];
+  const { Icon } = style;
 
   return (
-    <div
-      className="fixed inset-0 z-60 flex items-center justify-center"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
+    <Modal
+      open={isOpen}
+      onClose={() => {
+        if (!isLoading) onClose();
+      }}
+      titleId={titleId}
+      size="sm"
+      initialFocusRef={cancelRef}
+      closeOnBackdrop={!isLoading}
     >
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
-        <div className="text-center">
-          <div
-            className={`mx-auto flex items-center justify-center h-12 w-12 rounded-full ${style.iconBg} mb-4`}
+      <div className="text-center">
+        <div
+          className={`mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full ${style.iconBg}`}
+          aria-hidden="true"
+        >
+          <Icon className={`h-6 w-6 ${style.iconColor}`} />
+        </div>
+        <h2
+          id={titleId}
+          className="mb-2 text-lg leading-snug font-extrabold tracking-[-0.01em] text-site-navy"
+        >
+          {title}
+        </h2>
+        <div className="mb-6 text-sm leading-relaxed text-site-slate">{message}</div>
+        <div className="flex justify-center gap-2">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className={ADMIN_BTN_SECONDARY_CLASS}
           >
-            <svg
-              className={`w-6 h-6 ${style.iconColor}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={style.icon} />
-            </svg>
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">{title}</h3>
-          <div className="text-sm text-gray-600 mb-6">{message}</div>
-          <div className="flex gap-2 justify-center">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isLoading}
-              className="cursor-pointer px-4 py-2 text-sm font-medium text-primary bg-primary/10 border border-primary rounded-full hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {cancelText}
-            </button>
-            <button
-              type="button"
-              onClick={onConfirm}
-              disabled={isLoading}
-              className={`cursor-pointer px-4 py-2 text-sm font-medium text-white rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${style.buttonBg}`}
-            >
-              {isLoading ? 'Memproses...' : confirmText}
-            </button>
-          </div>
+            {cancelText}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isLoading}
+            aria-busy={isLoading || undefined}
+            className={style.button}
+          >
+            {isLoading ? 'Memproses...' : confirmText}
+          </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

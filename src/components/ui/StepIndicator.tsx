@@ -14,7 +14,7 @@ interface StepIndicatorProps {
 
 const CIRCLE_STATE_CLASS: Record<'done' | 'active' | 'upcoming', string> = {
   active:
-    'border-site-blue-500 bg-site-blue-500 text-white shadow-[0_10px_22px_-14px_rgba(54,116,181,0.95)]',
+    'border-site-blue-500 bg-site-blue-500 text-white shadow-[0_10px_22px_-14px_--alpha(var(--color-site-blue-500)/95%)]',
   done: 'border-site-blue-100 bg-site-blue-100 text-site-blue-600',
   upcoming: 'border-site-line bg-white text-site-slate',
 };
@@ -50,7 +50,7 @@ export default function StepIndicator({
             >
               {index < steps.length - 1 && (
                 <span
-                  className={`pointer-events-none absolute top-[19px] left-1/2 h-0 w-full border-t-2 border-dashed max-[640px]:top-[15px] ${
+                  className={`pointer-events-none absolute top-[19px] left-1/2 h-0 w-full border-t-2 border-dashed below-640:top-[15px] ${
                     number < currentStep ? 'border-site-blue-400' : 'border-site-line'
                   }`}
                   aria-hidden="true"
@@ -58,7 +58,7 @@ export default function StepIndicator({
               )}
 
               <span
-                className={`relative z-[1] inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-[13px] leading-none font-extrabold tabular-nums transition-colors max-[640px]:h-8 max-[640px]:w-8 max-[640px]:text-[12px] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:stroke-[2.8] ${CIRCLE_STATE_CLASS[state]}`}
+                className={`relative z-[1] inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-[13px] leading-none font-extrabold tabular-nums transition-colors below-640:h-8 below-640:w-8 below-640:text-[12px] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:stroke-[2.8] ${CIRCLE_STATE_CLASS[state]}`}
                 aria-hidden="true"
               >
                 {state === 'done' ? <Check /> : number}
@@ -66,13 +66,13 @@ export default function StepIndicator({
 
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span
-                  className={`truncate text-[13px] leading-[1.35] font-bold max-[640px]:text-[12px] ${LABEL_STATE_CLASS[state]}`}
+                  className={`truncate text-[13px] leading-[1.35] font-bold below-640:text-[12px] ${LABEL_STATE_CLASS[state]}`}
                 >
                   {step.label}
                 </span>
                 {step.hint && (
                   <span
-                    className={`truncate text-[11.5px] leading-[1.35] max-[640px]:hidden ${
+                    className={`truncate text-[11.5px] leading-[1.35] below-640:hidden ${
                       state === 'active'
                         ? 'font-semibold text-site-blue-600'
                         : 'font-medium text-site-muted'
@@ -90,28 +90,45 @@ export default function StepIndicator({
   }
 
   return (
-    <div className="flex flex-row md:px-20 items-center justify-between my-10">
-      {steps.map((s, i, arr) => (
-        <span key={i} className="contents">
-          <div className="flex flex-col items-center z-10">
-            <div
-              className={`rounded-full w-8 h-8 flex items-center justify-center font-bold text-white ${currentStep >= i + 1 ? 'bg-primary' : 'bg-gray-400'}`}
-            >
-              {i + 1}
+    <ol
+      className="my-10 flex flex-row items-center justify-between md:px-20"
+      aria-label="Tahapan formulir"
+    >
+      {steps.map((s, i, arr) => {
+        const isDone = currentStep > i + 1;
+        const isActive = currentStep === i + 1;
+        return (
+          <li key={s.label} className="contents">
+            <div className="z-10 flex flex-col items-center">
+              <div
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
+                  isDone || isActive
+                    ? 'bg-site-blue-500 text-white'
+                    : 'bg-site-skeleton text-site-slate-strong'
+                }`}
+                aria-current={isActive ? 'step' : undefined}
+              >
+                {isDone ? <Check className="h-4 w-4" aria-hidden="true" /> : i + 1}
+              </div>
+              <span
+                className={`mt-2 text-xs leading-tight font-semibold ${
+                  isActive ? 'text-site-blue-600' : isDone ? 'text-site-ink' : 'text-site-muted'
+                }`}
+              >
+                {s.label}
+              </span>
             </div>
-            <span
-              className={`mt-2 text-xs ${currentStep === i + 1 ? 'text-primary' : 'text-gray-400'}`}
-            >
-              {s.label}
-            </span>
-          </div>
-          {i < arr.length - 1 && (
-            <div
-              className={`flex-1 mb-6 border-t-2 border-dashed ${currentStep > i + 1 ? 'border-primary' : 'border-gray-300'} mx-1 md:mx-2`}
-            />
-          )}
-        </span>
-      ))}
-    </div>
+            {i < arr.length - 1 && (
+              <span
+                className={`mx-1 mb-6 flex-1 border-t-2 border-dashed md:mx-2 ${
+                  currentStep > i + 1 ? 'border-site-blue-400' : 'border-site-line-strong'
+                }`}
+                aria-hidden="true"
+              />
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

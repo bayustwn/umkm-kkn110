@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { getNewsText, newsContentToHtml, sanitizeNewsHtml } from '@/utils/newsContent';
-import './rich-text-editor.css';
 
 interface RichTextEditorProps {
   id: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  'aria-labelledby'?: string;
+  'aria-describedby'?: string;
 }
 
 type ListTag = 'UL' | 'OL';
@@ -150,6 +151,8 @@ export default function RichTextEditor({
   value,
   onChange,
   placeholder = 'Tulis konten berita...',
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const lastValueRef = useRef<string | null>(null);
@@ -303,16 +306,16 @@ export default function RichTextEditor({
   };
 
   return (
-    <div className="overflow-hidden rounded-lg border border-gray-300 bg-white transition-colors focus-within:border-primary">
+    <div className="overflow-hidden rounded-xl border border-site-line-strong bg-white transition-[border-color,box-shadow] focus-within:border-site-blue-500 focus-within:ring-4 focus-within:ring-site-blue-500/15">
       <div
-        className="flex flex-wrap items-center gap-1 border-b border-gray-200 bg-gray-50 px-2 py-2"
+        className="flex flex-wrap items-center gap-1 border-b border-site-line bg-site-surface-soft px-2 py-2"
         role="toolbar"
         aria-label="Format konten berita"
       >
         {TOOLBAR_ACTIONS.map((action, index) => (
           <span key={action.title} className="contents">
-            {index === 3 && <span className="mx-1 h-5 w-px bg-gray-200" aria-hidden="true" />}
-            {index === 5 && <span className="mx-1 h-5 w-px bg-gray-200" aria-hidden="true" />}
+            {index === 3 && <span className="mx-1 h-5 w-px bg-site-line" aria-hidden="true" />}
+            {index === 5 && <span className="mx-1 h-5 w-px bg-site-line" aria-hidden="true" />}
             <button
               type="button"
               title={action.title}
@@ -325,7 +328,7 @@ export default function RichTextEditor({
                   runCommand(action.command, action.value);
                 }
               }}
-              className={`flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm font-semibold text-gray-600 transition-colors hover:bg-white hover:text-primary ${action.className ?? ''}`}
+              className={`flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm font-semibold text-site-slate transition-colors hover:bg-white hover:text-site-blue-600 ${action.className ?? ''}`}
             >
               {action.label}
             </button>
@@ -337,11 +340,13 @@ export default function RichTextEditor({
         <div
           id={id}
           ref={editorRef}
-          className="rte-content px-4 py-3 text-gray-800"
+          className="rte-content px-4 py-3 text-site-navy"
           contentEditable
           role="textbox"
           aria-multiline="true"
-          aria-label="Konten berita"
+          aria-labelledby={ariaLabelledBy}
+          aria-label={ariaLabelledBy ? undefined : 'Konten berita'}
+          aria-describedby={ariaDescribedBy}
           spellCheck
           onFocus={() => {
             document.execCommand('defaultParagraphSeparator', false, 'p');
@@ -352,7 +357,7 @@ export default function RichTextEditor({
           onPaste={handlePaste}
         />
         {!getNewsText(value) && (
-          <span className="pointer-events-none absolute top-3 left-4 text-sm text-gray-400">
+          <span className="pointer-events-none absolute top-3 left-4 text-sm text-site-muted-light">
             {placeholder}
           </span>
         )}

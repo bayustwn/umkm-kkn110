@@ -18,7 +18,7 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <Toaster />
+      <Toaster toastOptions={{ style: { fontFamily: 'var(--font-site)' } }} />
       <App />
     </QueryClientProvider>
   </StrictMode>,

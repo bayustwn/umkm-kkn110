@@ -47,7 +47,7 @@ export default function AnimatedNumber({
   const finalText = formatCount(value);
 
   return (
-    <span className="hp-count" style={{ minWidth: `${finalText.length + 0.15}ch` }}>
+    <span className="inline-block tabular-nums" style={{ minWidth: `${finalText.length + 0.15}ch` }}>
       {loading ? '—' : formatCount(display)}
     </span>
   );

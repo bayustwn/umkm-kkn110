@@ -1,26 +1,30 @@
 import { useNavigate } from 'react-router-dom';
-import Footer from '@/components/layout/Footer';
-import Navbar from '@/components/layout/Navbar';
+import SiteContainer from '@/components/site/SiteContainer';
+import SiteLayout from '@/components/site/SiteLayout';
+import { SITE_BUTTON_PRIMARY_CLASS } from '@/components/site/styles';
+import { usePageMeta } from '@/hooks/usePageMeta';
 
 export default function NotFound() {
   const navigate = useNavigate();
+  usePageMeta('Halaman Tidak Ditemukan');
 
   return (
-    <div className="site-page">
-      <Navbar />
-      <main className="site-container flex flex-1 justify-center items-center py-20">
-        <div className="flex flex-col gap-2 items-center text-center">
-          <h1 className="font-bold text-4xl text-primary">404</h1>
-          <p className="font-medium text-lg">Halaman tidak ditemukan</p>
-          <button
-            onClick={() => navigate('/', { replace: true })}
-            className="cursor-pointer hover:bg-primary/90 transition-all bg-primary text-white px-4 py-2 rounded-full mt-2"
-          >
-            <p>Kembali ke Beranda</p>
-          </button>
-        </div>
+    <SiteLayout>
+      <main id="main-content" tabIndex={-1} className="flex flex-1 items-center justify-center py-20 outline-none">
+        <SiteContainer>
+          <div className="flex flex-col items-center gap-2 text-center">
+            <h1 className="text-4xl font-extrabold tracking-[-0.03em] text-site-blue-500">404</h1>
+            <p className="text-lg font-medium text-site-ink">Halaman tidak ditemukan</p>
+            <button
+              type="button"
+              onClick={() => navigate('/', { replace: true })}
+              className={`${SITE_BUTTON_PRIMARY_CLASS} mt-3 h-11 px-5 text-sm`}
+            >
+              Kembali ke Beranda
+            </button>
+          </div>
+        </SiteContainer>
       </main>
-      <Footer />
-    </div>
+    </SiteLayout>
   );
 }

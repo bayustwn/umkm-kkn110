@@ -1,0 +1,323 @@
+import { launch, assert, section, sleep } from './cdp.mjs';
+
+const readCart = (raw) => {
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? parsed : parsed.items;
+};
+
+
+
+const stateExpr = `(() => {
+  const trigger = document.querySelector('main button[aria-label^="Buka keranjang"]');
+  const bar = document.querySelector('.site-cart-layer:not([role="dialog"])');
+  const drawer = document.querySelector('.site-cart-layer[role="dialog"]');
+  return {
+    trigger: trigger ? { label: trigger.getAttribute('aria-label'), text: trigger.textContent.replace(/\\s+/g, ' ').trim() } : null,
+    bar: bar ? { text: bar.textContent.replace(/\\s+/g, ' ').trim(), rect: (() => { const r = bar.firstElementChild.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, bottom: r.bottom }; })() } : null,
+    drawer: drawer ? { text: drawer.textContent.replace(/\\s+/g, ' ').trim(), title: drawer.querySelector('h2')?.textContent } : null,
+    storage: Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('umkm-cart:')).sort().map(k => [k, localStorage.getItem(k)])),
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    bodyOverflow: document.body.style.overflow,
+  };
+})()`;
+
+const clickExpr = (selector) => `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.click(); return true; })()`;
+
+async function addProduct(page, name) {
+  const ok = await page.evaluate(clickExpr(`main article button[aria-label="Tambah ${name} ke keranjang"]`));
+  assert(ok, `klik Tambah untuk ${name}`);
+  await sleep(350);
+}
+
+async function waitDetail(page, umkmId) {
+  await page.waitFor(
+    `document.querySelectorAll('main article').length > 0 && !!document.querySelector('main button[aria-label^="Buka keranjang"]')`,
+    { label: `detail ${umkmId} loaded` },
+  );
+  await sleep(300);
+}
+
+async function main() {
+  section('Desktop 1440: cart flow on /umkm/ux0');
+  const page = await launch({ width: 1440, height: 1000 });
+  try {
+    await page.navigate('/umkm/ux0');
+    await page.waitFor(`document.querySelectorAll('main article').length > 0`, { label: 'ux0 products' });
+    await page.evaluate(`localStorage.clear()`);
+    await page.navigate('/umkm/ux0');
+    await waitDetail(page, 'ux0');
+
+    let s = await page.evaluate(stateExpr);
+    assert(s.trigger && s.trigger.text.includes('0'), 'trigger awal menunjukkan 0');
+    assert(!s.bar, 'bar bawah belum tampil saat keranjang kosong');
+    assert(Object.keys(s.storage).length === 0, 'localStorage cart masih kosong');
+    assert(s.overflow <= 1, 'tidak ada overflow horizontal desktop');
+
+    const productInfo = await page.evaluate(`[...document.querySelectorAll('main article')].slice(0, 3).map(a => ({ name: a.querySelector('h3')?.textContent, price: a.innerText.match(/Rp\\s?[\\d.]+/)?.[0] }))`);
+    console.log('  products:', JSON.stringify(productInfo));
+    assert(productInfo[0].name === 'Scrunchie Batik', 'produk pertama Scrunchie Batik');
+    assert(productInfo[1].name === 'Kemeja Batik Pria', 'produk kedua Kemeja Batik Pria');
+
+    await addProduct(page, 'Scrunchie Batik');
+    s = await page.evaluate(stateExpr);
+    assert(s.trigger.text.includes('1'), 'trigger jadi 1 setelah tambah produk pertama');
+    assert(s.bar && s.bar.text.includes('Rp 10.000') && s.bar.text.includes('1 item'), 'bar menampilkan 1 item dan Rp 10.000');
+    const rawStored = JSON.parse(s.storage['umkm-cart:ux0']);
+    assert(rawStored.version === 2 && Array.isArray(rawStored.items), 'localStorage memakai payload berversi { version: 2, items }');
+    let stored = readCart(s.storage['umkm-cart:ux0']);
+    assert(stored.length === 1 && stored[0].productId === 'ux0-p1' && stored[0].quantity === 1, 'localStorage menyimpan ux0-p1 qty 1');
+    assert(typeof stored[0].price === 'number' && stored[0].price === 10000, 'harga disimpan sebagai number 10000 (bukan string)');
+    assert((await page.evaluate(`document.body.innerText.includes('Scrunchie Batik ditambahkan ke keranjang')`)), 'toast sukses muncul');
+
+    await addProduct(page, 'Kemeja Batik Pria');
+    s = await page.evaluate(stateExpr);
+    assert(s.trigger.text.includes('2'), 'trigger jadi 2 setelah tambah produk kedua');
+    assert(s.bar && s.bar.text.includes('Rp 29.000') && s.bar.text.includes('2 item'), 'bar total Rp 29.000 / 2 item');
+    assert(await page.evaluate(`[...document.querySelectorAll('main article')].find(a => a.querySelector('h3')?.textContent === 'Scrunchie Batik')?.innerText.replace(/\\s+/g, ' ').includes('Di keranjang: 1')`), 'badge kuantitas tampil di kartu produk (1)');
+
+    await addProduct(page, 'Scrunchie Batik');
+    s = await page.evaluate(stateExpr);
+    assert(s.bar && s.bar.text.includes('Rp 39.000') && s.bar.text.includes('3 item'), 'tambah produk sama -> total Rp 39.000 / 3 item');
+    stored = readCart(s.storage['umkm-cart:ux0']);
+    assert(stored.find((i) => i.productId === 'ux0-p1').quantity === 2, 'qty Scrunchie Batik menjadi 2');
+    assert(stored.find((i) => i.productId === 'ux0-p10').quantity === 1, 'qty Kemeja Batik Pria tetap 1');
+    assert(await page.evaluate(`[...document.querySelectorAll('main article')].find(a => a.querySelector('h3')?.textContent === 'Scrunchie Batik')?.innerText.replace(/\\s+/g, ' ').includes('Di keranjang: 2')`), 'badge kuantitas kartu Scrunchie menjadi 2');
+
+    // Open drawer from bottom bar
+    assert(await page.evaluate(clickExpr('.site-cart-layer:not([role="dialog"]) button[aria-label^="Buka keranjang"]')), 'klik tombol keranjang di bar');
+    await page.waitFor(`!!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'drawer open' });
+    await sleep(450);
+    s = await page.evaluate(stateExpr);
+    assert(s.drawer && s.drawer.title === 'Keranjang', 'drawer terbuka dengan judul Keranjang');
+    assert(s.bodyOverflow === 'hidden', 'scroll body dikunci saat drawer terbuka');
+    assert(!s.bar, 'bar bawah disembunyikan saat drawer terbuka');
+    const drawerDetails = await page.evaluate(`(() => {
+      const d = document.querySelector('.site-cart-layer[role="dialog"]');
+      const items = [...d.querySelectorAll('ul > li')].map(li => ({ text: li.textContent.replace(/\\s+/g,' ').trim(), qty: li.querySelector('[aria-live]')?.textContent, decDisabled: li.querySelector('button[aria-label^="Kurangi"]')?.disabled }));
+      const link = [...d.querySelectorAll('a')].find(a => a.textContent.includes('Beli via WhatsApp'));
+      return { items, href: link?.href, focus: document.activeElement?.getAttribute('aria-label'), footer: d.querySelector('footer')?.textContent.replace(/\\s+/g,' ').trim() };
+    })()`);
+    console.log('  drawer:', JSON.stringify(drawerDetails));
+    assert(drawerDetails.items.length === 2, 'drawer menampilkan 2 baris item');
+    assert(drawerDetails.items[0].qty === '2' && drawerDetails.items[1].qty === '1', 'kuantitas item di drawer benar');
+    assert(drawerDetails.focus === 'Tutup keranjang', 'fokus awal berada di tombol tutup drawer');
+    const decoded = decodeURIComponent(drawerDetails.href.split('?text=')[1] || '');
+    assert(drawerDetails.href.startsWith('https://wa.me/6281234567901?text='), 'link checkout mengarah ke WhatsApp UMKM yang benar');
+    assert(decoded.includes('1. Scrunchie Batik x2 — Rp 20.000'), 'pesan checkout memuat baris Scrunchie Batik x2');
+    assert(decoded.includes('2. Kemeja Batik Pria x1 — Rp 19.000'), 'pesan checkout memuat baris Kemeja Batik Pria x1');
+    assert(decoded.includes('Total: Rp 39.000'), 'pesan checkout memuat total Rp 39.000');
+    assert(drawerDetails.footer.includes('Rp 39.000'), 'footer drawer menampilkan total Rp 39.000');
+
+    await page.screenshot('/tmp/opencode/e2e-shots/desktop-drawer.png');
+
+    // Increment second item
+    assert(await page.evaluate(clickExpr('.site-cart-layer[role="dialog"] button[aria-label="Tambah jumlah Kemeja Batik Pria"]')), 'klik increment Kemeja Batik Pria');
+    await sleep(300);
+    s = await page.evaluate(stateExpr);
+    assert(s.drawer.text.includes('4 item') && s.drawer.text.includes('Rp 58.000'), 'increment -> 4 item / Rp 58.000');
+    stored = readCart(s.storage['umkm-cart:ux0']);
+    assert(stored.find((i) => i.productId === 'ux0-p10').quantity === 2, 'localStorage qty Kemeja menjadi 2');
+
+    // Decrement first item
+    assert(await page.evaluate(clickExpr('.site-cart-layer[role="dialog"] button[aria-label="Kurangi jumlah Scrunchie Batik"]')), 'klik decrement Scrunchie Batik');
+    await sleep(300);
+    s = await page.evaluate(stateExpr);
+    assert(s.drawer.text.includes('3 item') && s.drawer.text.includes('Rp 48.000'), 'decrement -> 3 item / Rp 48.000');
+    stored = readCart(s.storage['umkm-cart:ux0']);
+    assert(stored.find((i) => i.productId === 'ux0-p1').quantity === 1, 'localStorage qty Scrunchie menjadi 1');
+    assert(await page.evaluate(`document.querySelector('.site-cart-layer[role="dialog"] button[aria-label="Kurangi jumlah Scrunchie Batik"]')?.disabled === true`), 'decrement disabled saat qty 1');
+
+    // Delete second item
+    assert(await page.evaluate(clickExpr('.site-cart-layer[role="dialog"] button[aria-label="Hapus Kemeja Batik Pria dari keranjang"]')), 'klik hapus Kemeja Batik Pria');
+    await sleep(300);
+    s = await page.evaluate(stateExpr);
+    assert(s.drawer.text.includes('1 item') && s.drawer.text.includes('Rp 10.000'), 'hapus item -> 1 item / Rp 10.000');
+    stored = readCart(s.storage['umkm-cart:ux0']);
+    assert(stored.length === 1 && stored[0].productId === 'ux0-p1', 'localStorage hanya tersisa Scrunchie Batik');
+    const updatedHref = await page.evaluate(`document.querySelector('.site-cart-layer[role="dialog"] a[href*="wa.me"]')?.href`);
+    assert(decodeURIComponent(updatedHref).includes('Total: Rp 10.000') && !decodeURIComponent(updatedHref).includes('Kemeja'), 'link checkout ikut diperbarui');
+
+    // Close with Escape
+    await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await page.waitFor(`!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'drawer closed' });
+    await sleep(350);
+    s = await page.evaluate(stateExpr);
+    assert(!s.drawer && s.bar && s.bar.text.includes('Rp 10.000'), 'Escape menutup drawer dan bar tampil lagi');
+    assert(s.bodyOverflow !== 'hidden', 'scroll body dipulihkan setelah drawer ditutup');
+
+    // Open via trigger and verify focus restore
+    await page.evaluate(`document.querySelector('main button[aria-label^="Buka keranjang"]').focus()`);
+    assert(await page.evaluate(clickExpr('main button[aria-label^="Buka keranjang"]')), 'buka drawer lewat trigger header');
+    await page.waitFor(`!!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'drawer open from trigger' });
+    await sleep(300);
+    await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await page.waitFor(`!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'drawer closed from trigger' });
+    await sleep(200);
+    const restored = await page.evaluate(`document.activeElement?.getAttribute('aria-label')`);
+    assert(restored && restored.startsWith('Buka keranjang'), 'fokus dikembalikan ke trigger setelah drawer ditutup');
+
+    // Persistence after reload
+    await page.navigate('/umkm/ux0');
+    await waitDetail(page, 'ux0');
+    s = await page.evaluate(stateExpr);
+    assert(s.trigger.text.includes('1'), 'setelah reload trigger tetap 1');
+    assert(s.bar && s.bar.text.includes('Rp 10.000'), 'setelah reload bar tetap Rp 10.000');
+
+    // Per-UMKM isolation
+    await page.navigate('/umkm/u3');
+    await waitDetail(page, 'u3');
+    s = await page.evaluate(stateExpr);
+    assert(s.trigger.text.includes('0') && !s.bar, 'UMKM lain (u3) mulai dengan keranjang kosong');
+    assert(!s.storage['umkm-cart:u3'] && !!s.storage['umkm-cart:ux0'], 'key localStorage per UMKM terpisah');
+    const u3First = await page.evaluate(`document.querySelector('main article h3')?.textContent`);
+    assert(u3First === 'Kopi Susu Gula Aren', 'produk pertama u3 Kopi Susu Gula Aren');
+    await addProduct(page, 'Kopi Susu Gula Aren');
+    s = await page.evaluate(stateExpr);
+    assert(s.bar && s.bar.text.includes('Rp 18.000') && s.bar.text.includes('1 item'), 'u3 punya bar sendiri Rp 18.000');
+    assert(!!s.storage['umkm-cart:u3'] && readCart(s.storage['umkm-cart:ux0'])[0].productId === 'ux0-p1', 'cart u3 tidak menimpa cart ux0');
+
+    await page.navigate('/umkm/ux0');
+    await waitDetail(page, 'ux0');
+    s = await page.evaluate(stateExpr);
+    assert(s.trigger.text.includes('1') && s.bar && s.bar.text.includes('Rp 10.000'), 'kembali ke ux0 -> cart ux0 tetap Rp 10.000');
+    assert(readCart(s.storage['umkm-cart:u3'])[0].productId === 'u3-p1', 'cart u3 tetap tersimpan terpisah');
+
+    // Cart UI absent on non-UMKM pages
+    for (const path of ['/', '/berita', '/umkm']) {
+      await page.navigate(path, { wait: 1400 });
+      const ui = await page.evaluate(`({ layers: document.querySelectorAll('.site-cart-layer').length, cartBtns: [...document.querySelectorAll('button')].filter(b => (b.getAttribute('aria-label') || '').toLowerCase().includes('keranjang')).length })`);
+      assert(ui.layers === 0 && ui.cartBtns === 0, `tidak ada UI cart di ${path}`);
+    }
+
+    // Empty cart after deleting last item
+    await page.navigate('/umkm/ux0');
+    await waitDetail(page, 'ux0');
+    await page.evaluate(clickExpr('main button[aria-label^="Buka keranjang"]'));
+    await page.waitFor(`!!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'drawer open for empty' });
+    await sleep(300);
+    assert(await page.evaluate(clickExpr('.site-cart-layer[role="dialog"] button[aria-label="Hapus Scrunchie Batik dari keranjang"]')), 'hapus item terakhir');
+    await sleep(300);
+    s = await page.evaluate(stateExpr);
+    assert(s.drawer && s.drawer.text.includes('Keranjang masih kosong'), 'drawer menampilkan empty state setelah item terakhir dihapus');
+    assert(!s.storage['umkm-cart:ux0'], 'key localStorage ux0 dihapus saat kosong');
+    await page.screenshot('/tmp/opencode/e2e-shots/desktop-drawer-empty.png');
+    assert(await page.evaluate(`(() => { const b = [...document.querySelectorAll('.site-cart-layer[role="dialog"] button')].find(b => b.textContent.trim() === 'Lihat Produk'); if (!b) return false; b.click(); return true; })()`), 'klik Lihat Produk di empty state');
+    await page.waitFor(`!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'empty drawer closed' });
+    await sleep(400);
+    s = await page.evaluate(stateExpr);
+    assert(!s.bar && s.trigger.text.includes('0'), 'setelah kosong dan ditutup, bar hilang dan trigger 0');
+    assert(s.storage['umkm-cart:u3'] && !s.storage['umkm-cart:ux0'], 'cart u3 tidak terpengaruh pengosongan cart ux0');
+
+    // Max quantity enforcement
+    await page.evaluate(`localStorage.setItem('umkm-cart:ux0', JSON.stringify([{ productId: 'ux0-p1', name: 'Scrunchie Batik', price: 10000, image: null, quantity: 99 }]))`);
+    await page.navigate('/umkm/ux0');
+    await waitDetail(page, 'ux0');
+    s = await page.evaluate(stateExpr);
+    assert(s.trigger.text.includes('99') && s.bar && s.bar.text.includes('Rp 990.000'), 'seed qty 99 -> trigger 99 dan total Rp 990.000');
+    await addProduct(page, 'Scrunchie Batik');
+    s = await page.evaluate(stateExpr);
+    assert(readCart(s.storage['umkm-cart:ux0'])[0].quantity === 99, 'qty tidak melebihi 99 saat tambah');
+    assert(await page.evaluate(`document.body.innerText.includes('Maksimal 99 item per produk')`), 'toast error maksimal 99 muncul');
+    await page.evaluate(clickExpr('main button[aria-label^="Buka keranjang"]'));
+    await page.waitFor(`!!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'drawer open max' });
+    await sleep(250);
+    assert(await page.evaluate(`document.querySelector('.site-cart-layer[role="dialog"] button[aria-label="Tambah jumlah Scrunchie Batik"]')?.disabled === true`), 'tombol increment disabled di qty 99');
+    await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await sleep(300);
+
+    // Corrupt storage resilience
+    await page.evaluate(`localStorage.setItem('umkm-cart:ux0', '{not-json'); localStorage.setItem('umkm-cart:u3', JSON.stringify([{productId:'', name:'x', price:'1000', quantity:1}]))`);
+    await page.navigate('/umkm/ux0');
+    await waitDetail(page, 'ux0');
+    s = await page.evaluate(stateExpr);
+    assert(s.trigger.text.includes('0') && !s.bar, 'storage rusak tidak membuat halaman error dan cart dianggap kosong');
+    assert(!s.storage['umkm-cart:ux0'], 'storage rusak dibersihkan');
+
+    console.log('\nconsoleErrors:', page.consoleErrors);
+    console.log('pageErrors:', page.pageErrors);
+  } finally {
+    await page.close();
+  }
+
+  section('Mobile 390: cart flow on /umkm/ux0');
+  const mobile = await launch({ width: 390, height: 844, mobile: true });
+  try {
+    await mobile.navigate('/umkm/ux0');
+    await mobile.waitFor(`document.querySelectorAll('main article').length > 0`, { label: 'mobile ux0 products' });
+    await mobile.evaluate(`localStorage.clear()`);
+    await mobile.navigate('/umkm/ux0');
+    await waitDetail(mobile, 'ux0');
+
+    let m = await mobile.evaluate(`(() => {
+      const cards = [...document.querySelectorAll('main article')].slice(0, 4).map(a => { const r = a.getBoundingClientRect(); const btn = a.querySelector('button'); const br = btn.getBoundingClientRect(); return { x: r.x, w: r.width, h: r.height, btnRight: br.right, btnW: br.width, btnText: btn.textContent.trim() }; });
+      return { cards, overflow: document.documentElement.scrollWidth - window.innerWidth, triggerText: document.querySelector('main button[aria-label^="Buka keranjang"]')?.innerText.replace(/\\s+/g,' ').trim() };
+    })()`);
+    console.log('  mobile cards:', JSON.stringify(m));
+    assert(m.overflow <= 1, 'tidak ada overflow horizontal di detail mobile');
+    assert(m.cards.length >= 2 && m.cards[0].w < 200 && m.cards[1].x > m.cards[0].x, 'grid produk 2 kolom di mobile');
+    assert(m.cards.every((c) => c.btnRight <= c.x + c.w + 0.5), 'tombol Tambah tidak keluar dari kartu');
+
+    await addProduct(mobile, 'Scrunchie Batik');
+    await addProduct(mobile, 'Kemeja Batik Pria');
+    await sleep(300);
+    let ms = await mobile.evaluate(stateExpr);
+    console.log('  mobile bar:', JSON.stringify(ms.bar));
+    assert(ms.bar && ms.bar.text.includes('Rp 29.000') && ms.bar.text.includes('2 item'), 'bar mobile menampilkan total Rp 29.000');
+    assert(ms.bar.rect.x >= 0 && ms.bar.rect.x + ms.bar.rect.w <= 390.5, 'bar mobile muat dalam lebar viewport');
+    assert(ms.bar.rect.bottom <= 844.5 && ms.bar.rect.bottom > 800, 'bar mobile menempel di bawah viewport');
+    assert(ms.overflow <= 1, 'tidak ada overflow horizontal setelah bar muncul');
+    await mobile.screenshot('/tmp/opencode/e2e-shots/mobile-bar.png');
+
+    assert(await mobile.evaluate(clickExpr('.site-cart-layer:not([role="dialog"]) button[aria-label^="Buka keranjang"]')), 'buka drawer mobile dari bar');
+    await mobile.waitFor(`!!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'mobile drawer open' });
+    await sleep(450);
+    const drawerMetrics = await mobile.evaluate(`(() => {
+      const d = document.querySelector('.site-cart-layer[role="dialog"]');
+      const panel = d.querySelector('aside');
+      const r = panel.getBoundingClientRect();
+      const footer = panel.querySelector('footer')?.getBoundingClientRect();
+      const buy = [...panel.querySelectorAll('a')].find(a => a.textContent.includes('Beli via WhatsApp'))?.getBoundingClientRect();
+      return { panel: { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right }, footer: footer ? { y: footer.y, bottom: footer.bottom } : null, buy: buy ? { x: buy.x, y: buy.y, w: buy.width, h: buy.height, bottom: buy.bottom } : null, overflow: document.documentElement.scrollWidth - window.innerWidth };
+    })()`);
+    console.log('  mobile drawer metrics:', JSON.stringify(drawerMetrics));
+    assert(Math.abs(drawerMetrics.panel.w - 390) <= 1, 'drawer mobile selebar layar');
+    assert(drawerMetrics.panel.x >= -0.5 && drawerMetrics.panel.right <= 390.5, 'drawer mobile muat dalam viewport');
+    assert(drawerMetrics.buy && drawerMetrics.buy.bottom <= 844.5, 'tombol Beli via WhatsApp terlihat di viewport mobile');
+    assert(drawerMetrics.overflow <= 1, 'tidak ada overflow horizontal saat drawer mobile terbuka');
+    await mobile.screenshot('/tmp/opencode/e2e-shots/mobile-drawer.png');
+
+    // increment/decrement on mobile
+    await mobile.evaluate(clickExpr('.site-cart-layer[role="dialog"] button[aria-label="Tambah jumlah Scrunchie Batik"]'));
+    await sleep(250);
+    ms = await mobile.evaluate(stateExpr);
+    assert(ms.drawer.text.includes('3 item') && ms.drawer.text.includes('Rp 39.000'), 'increment mobile berfungsi');
+    await mobile.evaluate(clickExpr('.site-cart-layer[role="dialog"] button[aria-label="Kurangi jumlah Scrunchie Batik"]'));
+    await sleep(250);
+    ms = await mobile.evaluate(stateExpr);
+    assert(ms.drawer.text.includes('2 item') && ms.drawer.text.includes('Rp 29.000'), 'decrement mobile berfungsi');
+
+    // close via backdrop mousedown
+    const backdropClicked = await mobile.evaluate(`(() => { const d = document.querySelector('.site-cart-layer[role="dialog"]'); const backdrop = d.querySelector('[aria-hidden="true"]'); if (!backdrop) return false; backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; })()`);
+    assert(backdropClicked, 'dispatch klik backdrop mobile');
+    await mobile.waitFor(`!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'mobile drawer closed backdrop' });
+    await sleep(350);
+    ms = await mobile.evaluate(stateExpr);
+    assert(!ms.drawer && ms.bar && ms.bar.text.includes('Rp 29.000'), 'klik backdrop menutup drawer mobile dan bar kembali tampil');
+
+    // drawer scroll with many items? add several products to check scroll
+    await mobile.evaluate(clickExpr('main button[aria-label^="Buka keranjang"]'));
+    await sleep(300);
+    await mobile.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await sleep(250);
+
+    console.log('\nmobile consoleErrors:', mobile.consoleErrors);
+    console.log('mobile pageErrors:', mobile.pageErrors);
+  } finally {
+    await mobile.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
