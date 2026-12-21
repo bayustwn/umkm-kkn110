@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import type { UmkmDashboardItem } from '@/types';
 import SectionHeader from '@/components/site/SectionHeader';
+import { SITE_CONTAINER_CLASS } from '@/components/site/styles';
 import UmkmCard from '@/components/site/UmkmCard';
 import UmkmSkeleton from './UmkmSkeleton';
 
@@ -22,7 +23,7 @@ export default function UmkmSection({
       ref={sectionRef}
       aria-labelledby="hp-umkm-heading"
     >
-      <div className="mx-auto w-[min(1200px,calc(100%-48px))] below-640:w-[calc(100%-40px)]">
+      <div className={SITE_CONTAINER_CLASS}>
         <SectionHeader
           eyebrow="Daftar UMKM Manukan Wetan"
           title="UMKM pilihan di sekitar Anda"

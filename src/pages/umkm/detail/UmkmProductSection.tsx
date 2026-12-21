@@ -12,7 +12,8 @@ interface UmkmProductSectionProps {
   contactUrl: string;
   cartQuantities: Map<string, number>;
   totalItems: number;
-  onAdd: (product: UmkmProduct) => void;
+  onIncrement: (product: UmkmProduct) => void;
+  onDecrement: (product: UmkmProduct) => void;
   onOpenCart: () => void;
 }
 
@@ -22,7 +23,8 @@ export default function UmkmProductSection({
   contactUrl,
   cartQuantities,
   totalItems,
-  onAdd,
+  onIncrement,
+  onDecrement,
   onOpenCart,
 }: UmkmProductSectionProps) {
   return (
@@ -33,7 +35,7 @@ export default function UmkmProductSection({
         headingId="ukd-products-heading"
         description={
           products.length > 0
-            ? `${products.length} produk dari ${umkmName} bisa ditambahkan ke keranjang lalu dipesan lewat WhatsApp.`
+            ? `${products.length} produk dari ${umkmName}. Atur jumlah, lalu pesan lewat WhatsApp.`
             : `Belum ada produk yang ditambahkan oleh ${umkmName}.`
         }
         spacing="compact"
@@ -47,7 +49,8 @@ export default function UmkmProductSection({
               key={product.id}
               product={product}
               cartQuantity={cartQuantities.get(product.id) ?? 0}
-              onAdd={onAdd}
+              onIncrement={onIncrement}
+              onDecrement={onDecrement}
               delayMs={(index % 4) * 70}
             />
           ))}

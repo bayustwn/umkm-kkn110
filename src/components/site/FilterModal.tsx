@@ -2,6 +2,7 @@ import { useRef, type ReactNode, type RefObject } from 'react';
 import { CloseIcon } from '@/components/icons';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import Eyebrow from './Eyebrow';
+import { SITE_ICON_BUTTON_CLASS } from './styles';
 
 interface FilterModalProps {
   eyebrow: string;
@@ -67,7 +68,7 @@ export default function FilterModal({
           <button
             ref={closeButtonRef}
             type="button"
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-site-line bg-white text-site-slate transition-[border-color,color,background-color] duration-200 hover:border-site-line-hover hover:bg-site-blue-50 hover:text-site-blue-600 [&_svg]:h-[18px] [&_svg]:w-[18px]"
+            className={SITE_ICON_BUTTON_CLASS}
             onClick={onClose}
             aria-label={closeLabel}
           >

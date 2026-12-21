@@ -201,7 +201,7 @@ describe('reconcileCartItems', () => {
 });
 
 describe('buildCartCheckoutMessage', () => {
-  it('formats item lines and totals for WhatsApp checkout', () => {
+  it('lists items as numbered quantities followed by the total', () => {
     const message = buildCartCheckoutMessage(
       'Batik Ayu',
       [
@@ -210,9 +210,18 @@ describe('buildCartCheckoutMessage', () => {
       ],
       39000,
     );
-    expect(message).toContain('Halo, saya ingin memesan produk dari Batik Ayu:');
-    expect(message).toContain('1. Scrunchie x2 — Rp 20.000');
-    expect(message).toContain('2. Kemeja x1 — Rp 19.000');
-    expect(message).toContain('Total: Rp 39.000');
+    expect(message).toBe(
+      [
+        'Halo, saya ingin memesan produk dari Batik Ayu:',
+        '',
+        '1. Scrunchie 2x',
+        '2. Kemeja 1x',
+        '',
+        'Total: Rp 39.000',
+        '',
+        'Mohon informasi ketersediaan dan cara pembayarannya. Terima kasih.',
+      ].join('\n'),
+    );
+    expect(message).not.toContain('—');
   });
 });

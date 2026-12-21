@@ -23,9 +23,29 @@ const stateExpr = `(() => {
 
 const clickExpr = (selector) => `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.click(); return true; })()`;
 
+const cardExpr = (name) => `(() => {
+  const card = [...document.querySelectorAll('main article')].find(a => a.querySelector('h3')?.textContent === ${JSON.stringify(name)});
+  if (!card) return null;
+  const cardRect = card.getBoundingClientRect();
+  const buttons = [...card.querySelectorAll('button')];
+  return {
+    qty: card.querySelector('[aria-live]')?.textContent.trim(),
+    decDisabled: buttons.find(b => (b.getAttribute('aria-label') || '').startsWith('Kurangi'))?.disabled,
+    incDisabled: buttons.find(b => (b.getAttribute('aria-label') || '').startsWith('Tambah'))?.disabled,
+    text: card.innerText.replace(/\\s+/g, ' ').trim(),
+    buttons: buttons.map(b => { const r = b.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width, height: r.height, label: b.getAttribute('aria-label'), disabled: b.disabled, inside: r.left >= cardRect.left - 0.5 && r.right <= cardRect.right + 0.5 }; }),
+  };
+})()`;
+
 async function addProduct(page, name) {
-  const ok = await page.evaluate(clickExpr(`main article button[aria-label="Tambah ${name} ke keranjang"]`));
-  assert(ok, `klik Tambah untuk ${name}`);
+  const ok = await page.evaluate(clickExpr(`main article button[aria-label="Tambah jumlah ${name}"]`));
+  assert(ok, `klik tombol tambah jumlah untuk ${name}`);
+  await sleep(350);
+}
+
+async function decrementProduct(page, name) {
+  const ok = await page.evaluate(clickExpr(`main article button[aria-label="Kurangi jumlah ${name}"]`));
+  assert(ok, `klik tombol kurangi jumlah untuk ${name}`);
   await sleep(350);
 }
 
@@ -58,6 +78,16 @@ async function main() {
     assert(productInfo[0].name === 'Scrunchie Batik', 'produk pertama Scrunchie Batik');
     assert(productInfo[1].name === 'Kemeja Batik Pria', 'produk kedua Kemeja Batik Pria');
 
+    const initialCard = await page.evaluate(cardExpr('Scrunchie Batik'));
+    assert(
+      initialCard && initialCard.qty === '0' && initialCard.decDisabled === true && initialCard.incDisabled === false,
+      'kartu produk menampilkan counter 0 (kurangi disabled, tambah aktif)',
+    );
+    assert(
+      initialCard.buttons.length === 2 && !initialCard.text.includes('Tambah'),
+      'tombol + Tambah diganti stepper jumlah di kartu',
+    );
+
     await addProduct(page, 'Scrunchie Batik');
     s = await page.evaluate(stateExpr);
     assert(s.trigger.text.includes('1'), 'trigger jadi 1 setelah tambah produk pertama');
@@ -68,12 +98,16 @@ async function main() {
     assert(stored.length === 1 && stored[0].productId === 'ux0-p1' && stored[0].quantity === 1, 'localStorage menyimpan ux0-p1 qty 1');
     assert(typeof stored[0].price === 'number' && stored[0].price === 10000, 'harga disimpan sebagai number 10000 (bukan string)');
     assert((await page.evaluate(`document.body.innerText.includes('Scrunchie Batik ditambahkan ke keranjang')`)), 'toast sukses muncul');
+    let card = await page.evaluate(cardExpr('Scrunchie Batik'));
+    assert(card.qty === '1' && card.decDisabled === false, 'counter kartu Scrunchie menjadi 1');
 
     await addProduct(page, 'Kemeja Batik Pria');
     s = await page.evaluate(stateExpr);
     assert(s.trigger.text.includes('2'), 'trigger jadi 2 setelah tambah produk kedua');
     assert(s.bar && s.bar.text.includes('Rp 29.000') && s.bar.text.includes('2 item'), 'bar total Rp 29.000 / 2 item');
-    assert(await page.evaluate(`[...document.querySelectorAll('main article')].find(a => a.querySelector('h3')?.textContent === 'Scrunchie Batik')?.innerText.replace(/\\s+/g, ' ').includes('Di keranjang: 1')`), 'badge kuantitas tampil di kartu produk (1)');
+    card = await page.evaluate(cardExpr('Scrunchie Batik'));
+    const kemejaCard = await page.evaluate(cardExpr('Kemeja Batik Pria'));
+    assert(card.qty === '1' && kemejaCard.qty === '1', 'counter kedua kartu menunjukkan 1');
 
     await addProduct(page, 'Scrunchie Batik');
     s = await page.evaluate(stateExpr);
@@ -81,11 +115,27 @@ async function main() {
     stored = readCart(s.storage['umkm-cart:ux0']);
     assert(stored.find((i) => i.productId === 'ux0-p1').quantity === 2, 'qty Scrunchie Batik menjadi 2');
     assert(stored.find((i) => i.productId === 'ux0-p10').quantity === 1, 'qty Kemeja Batik Pria tetap 1');
-    assert(await page.evaluate(`[...document.querySelectorAll('main article')].find(a => a.querySelector('h3')?.textContent === 'Scrunchie Batik')?.innerText.replace(/\\s+/g, ' ').includes('Di keranjang: 2')`), 'badge kuantitas kartu Scrunchie menjadi 2');
+    card = await page.evaluate(cardExpr('Scrunchie Batik'));
+    assert(card.qty === '2', 'counter kartu Scrunchie menjadi 2');
+    assert(await page.evaluate(`document.body.innerText.includes('Jumlah Scrunchie Batik jadi 2')`), 'toast kuantitas diperbarui muncul');
+
+    await decrementProduct(page, 'Scrunchie Batik');
+    s = await page.evaluate(stateExpr);
+    assert(s.bar && s.bar.text.includes('Rp 29.000') && s.bar.text.includes('2 item'), 'kurangi dari kartu -> total Rp 29.000 / 2 item');
+    stored = readCart(s.storage['umkm-cart:ux0']);
+    assert(stored.find((i) => i.productId === 'ux0-p1').quantity === 1, 'qty Scrunchie Batik turun menjadi 1');
+    card = await page.evaluate(cardExpr('Scrunchie Batik'));
+    assert(card.qty === '1', 'counter kartu Scrunchie turun menjadi 1');
+
+    await addProduct(page, 'Scrunchie Batik');
+    s = await page.evaluate(stateExpr);
+    assert(s.bar && s.bar.text.includes('Rp 39.000') && s.bar.text.includes('3 item'), 'tambah lagi dari kartu -> total Rp 39.000 / 3 item');
 
     // Open drawer from bottom bar
     assert(await page.evaluate(clickExpr('.site-cart-layer:not([role="dialog"]) button[aria-label^="Buka keranjang"]')), 'klik tombol keranjang di bar');
     await page.waitFor(`!!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'drawer open' });
+    const drawerAnimation = await page.evaluate(`(() => { const panel = document.querySelector('.site-cart-layer[role="dialog"] aside'); return getComputedStyle(panel).animationName; })()`);
+    assert(drawerAnimation.includes('cart-slide-in'), 'drawer memakai animasi slide-in dari kanan');
     await sleep(450);
     s = await page.evaluate(stateExpr);
     assert(s.drawer && s.drawer.title === 'Keranjang', 'drawer terbuka dengan judul Keranjang');
@@ -103,8 +153,9 @@ async function main() {
     assert(drawerDetails.focus === 'Tutup keranjang', 'fokus awal berada di tombol tutup drawer');
     const decoded = decodeURIComponent(drawerDetails.href.split('?text=')[1] || '');
     assert(drawerDetails.href.startsWith('https://wa.me/6281234567901?text='), 'link checkout mengarah ke WhatsApp UMKM yang benar');
-    assert(decoded.includes('1. Scrunchie Batik x2 — Rp 20.000'), 'pesan checkout memuat baris Scrunchie Batik x2');
-    assert(decoded.includes('2. Kemeja Batik Pria x1 — Rp 19.000'), 'pesan checkout memuat baris Kemeja Batik Pria x1');
+    assert(decoded.includes('1. Scrunchie Batik 2x'), 'pesan checkout memuat baris "1. Scrunchie Batik 2x"');
+    assert(decoded.includes('2. Kemeja Batik Pria 1x'), 'pesan checkout memuat baris "2. Kemeja Batik Pria 1x"');
+    assert(!decoded.includes('—'), 'pesan checkout tidak memakai em dash');
     assert(decoded.includes('Total: Rp 39.000'), 'pesan checkout memuat total Rp 39.000');
     assert(drawerDetails.footer.includes('Rp 39.000'), 'footer drawer menampilkan total Rp 39.000');
 
@@ -139,6 +190,9 @@ async function main() {
 
     // Close with Escape
     await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await sleep(60);
+    const closingAnimation = await page.evaluate(`(() => { const panel = document.querySelector('.site-cart-layer[role="dialog"] aside'); return panel ? getComputedStyle(panel).animationName : null; })()`);
+    assert(closingAnimation && closingAnimation.includes('cart-slide-out'), 'drawer memakai animasi slide-out saat ditutup');
     await page.waitFor(`!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'drawer closed' });
     await sleep(350);
     s = await page.evaluate(stateExpr);
@@ -208,16 +262,27 @@ async function main() {
     assert(!s.bar && s.trigger.text.includes('0'), 'setelah kosong dan ditutup, bar hilang dan trigger 0');
     assert(s.storage['umkm-cart:u3'] && !s.storage['umkm-cart:ux0'], 'cart u3 tidak terpengaruh pengosongan cart ux0');
 
+    // Decrement last item from product card removes it from cart
+    await addProduct(page, 'Scrunchie Batik');
+    card = await page.evaluate(cardExpr('Scrunchie Batik'));
+    assert(card.qty === '1' && s.trigger.text.includes('0'), 'tambah lagi dari kartu setelah kosong berhasil');
+    await decrementProduct(page, 'Scrunchie Batik');
+    s = await page.evaluate(stateExpr);
+    card = await page.evaluate(cardExpr('Scrunchie Batik'));
+    assert(card.qty === '0' && card.decDisabled === true, 'kurangi dari qty 1 mengembalikan counter ke 0');
+    assert(!s.bar && s.trigger.text.includes('0') && !s.storage['umkm-cart:ux0'], 'qty 0 menghapus item dari keranjang dan menyembunyikan bar');
+
     // Max quantity enforcement
     await page.evaluate(`localStorage.setItem('umkm-cart:ux0', JSON.stringify([{ productId: 'ux0-p1', name: 'Scrunchie Batik', price: 10000, image: null, quantity: 99 }]))`);
     await page.navigate('/umkm/ux0');
     await waitDetail(page, 'ux0');
     s = await page.evaluate(stateExpr);
     assert(s.trigger.text.includes('99') && s.bar && s.bar.text.includes('Rp 990.000'), 'seed qty 99 -> trigger 99 dan total Rp 990.000');
-    await addProduct(page, 'Scrunchie Batik');
+    card = await page.evaluate(cardExpr('Scrunchie Batik'));
+    assert(card.qty === '99' && card.incDisabled === true, 'tombol tambah kartu disabled di qty 99');
+    await page.evaluate(clickExpr('main article button[aria-label="Tambah jumlah Scrunchie Batik"]'));
     s = await page.evaluate(stateExpr);
     assert(readCart(s.storage['umkm-cart:ux0'])[0].quantity === 99, 'qty tidak melebihi 99 saat tambah');
-    assert(await page.evaluate(`document.body.innerText.includes('Maksimal 99 item per produk')`), 'toast error maksimal 99 muncul');
     await page.evaluate(clickExpr('main button[aria-label^="Buka keranjang"]'));
     await page.waitFor(`!!document.querySelector('.site-cart-layer[role="dialog"]')`, { label: 'drawer open max' });
     await sleep(250);
@@ -249,13 +314,13 @@ async function main() {
     await waitDetail(mobile, 'ux0');
 
     let m = await mobile.evaluate(`(() => {
-      const cards = [...document.querySelectorAll('main article')].slice(0, 4).map(a => { const r = a.getBoundingClientRect(); const btn = a.querySelector('button'); const br = btn.getBoundingClientRect(); return { x: r.x, w: r.width, h: r.height, btnRight: br.right, btnW: br.width, btnText: btn.textContent.trim() }; });
+      const cards = [...document.querySelectorAll('main article')].slice(0, 4).map(a => { const r = a.getBoundingClientRect(); const buttons = [...a.querySelectorAll('button')].map(b => b.getBoundingClientRect()); return { x: r.x, w: r.width, h: r.height, buttonsInCard: buttons.every(br => br.left >= r.left - 0.5 && br.right <= r.right + 0.5), btnW: buttons[0]?.width ?? 0 }; });
       return { cards, overflow: document.documentElement.scrollWidth - window.innerWidth, triggerText: document.querySelector('main button[aria-label^="Buka keranjang"]')?.innerText.replace(/\\s+/g,' ').trim() };
     })()`);
     console.log('  mobile cards:', JSON.stringify(m));
     assert(m.overflow <= 1, 'tidak ada overflow horizontal di detail mobile');
     assert(m.cards.length >= 2 && m.cards[0].w < 200 && m.cards[1].x > m.cards[0].x, 'grid produk 2 kolom di mobile');
-    assert(m.cards.every((c) => c.btnRight <= c.x + c.w + 0.5), 'tombol Tambah tidak keluar dari kartu');
+    assert(m.cards.every((c) => c.buttonsInCard), 'tombol stepper tidak keluar dari kartu');
 
     await addProduct(mobile, 'Scrunchie Batik');
     await addProduct(mobile, 'Kemeja Batik Pria');

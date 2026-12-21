@@ -38,14 +38,24 @@ export default function UmkmDetailContent({ umkm }: { umkm: Umkm }) {
     buildCartCheckoutMessage(umkm.name, cart.items, cart.totalPrice),
   );
 
-  const handleAddToCart = (product: UmkmProduct) => {
+  const handleIncrementProduct = (product: UmkmProduct) => {
     const currentQuantity = cartQuantities.get(product.id) ?? 0;
     if (currentQuantity >= MAX_CART_QUANTITY) {
       toast.error(`Maksimal ${MAX_CART_QUANTITY} item per produk`);
       return;
     }
     cart.addItem(product);
-    toast.success(`${product.name} ditambahkan ke keranjang`, { id: 'umkm-cart-add' });
+    toast.success(
+      currentQuantity === 0
+        ? `${product.name} ditambahkan ke keranjang`
+        : `Jumlah ${product.name} jadi ${currentQuantity + 1}`,
+      { id: 'umkm-cart-add' },
+    );
+  };
+
+  const handleDecrementProduct = (product: UmkmProduct) => {
+    toast.dismiss('umkm-cart-add');
+    cart.decrement(product.id);
   };
 
   const handleBrowseProducts = () => {
@@ -77,7 +87,8 @@ export default function UmkmDetailContent({ umkm }: { umkm: Umkm }) {
             contactUrl={contactUrl}
             cartQuantities={cartQuantities}
             totalItems={cart.totalItems}
-            onAdd={handleAddToCart}
+            onIncrement={handleIncrementProduct}
+            onDecrement={handleDecrementProduct}
             onOpenCart={openCart}
           />
         </SiteContainer>

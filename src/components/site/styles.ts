@@ -16,13 +16,20 @@ export const SITE_CHIP_SOFT_CLASS =
 export const SITE_CHIP_WHITE_CLASS =
   "inline-flex items-center gap-1.5 rounded-full bg-white/[0.94] px-3 py-[7px] text-[11px] leading-[1.2] font-extrabold tracking-[0.05em] text-site-blue-700 uppercase";
 
-export const SITE_BUTTON_BASE_CLASS =
-  'inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 text-[15px] leading-none font-bold whitespace-nowrap transition-[background-color,border-color,color,filter,transform] duration-200 [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:shrink-0 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0';
+const SITE_BUTTON_VISUAL_BASE_CLASS =
+  'cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 text-[15px] leading-none font-bold whitespace-nowrap transition-[background-color,border-color,color,filter,transform] duration-200 [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:shrink-0 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0';
 
-export const SITE_BUTTON_PRIMARY_CLASS = `${SITE_BUTTON_BASE_CLASS} bg-site-blue-500 text-white hover:brightness-[0.92]`;
+export const SITE_BUTTON_BASE_CLASS = `inline-flex ${SITE_BUTTON_VISUAL_BASE_CLASS}`;
+
+export const SITE_BUTTON_PRIMARY_BASE_CLASS = `${SITE_BUTTON_VISUAL_BASE_CLASS} bg-site-blue-500 text-white hover:brightness-[0.92]`;
+export const SITE_BUTTON_PRIMARY_CLASS = `inline-flex ${SITE_BUTTON_PRIMARY_BASE_CLASS}`;
+export const SITE_BUTTON_SUCCESS_CLASS = `${SITE_BUTTON_BASE_CLASS} bg-site-green text-white hover:brightness-[0.93]`;
 export const SITE_BUTTON_OUTLINE_CLASS = `${SITE_BUTTON_BASE_CLASS} border-[1.5px] border-site-line-strong bg-white text-site-blue-600 hover:border-site-line-hover hover:bg-site-blue-25`;
 export const SITE_BUTTON_WHITE_CLASS = `${SITE_BUTTON_BASE_CLASS} bg-white text-site-blue-700 hover:bg-site-blue-50`;
 export const SITE_BUTTON_GHOST_LIGHT_CLASS = `${SITE_BUTTON_BASE_CLASS} border-[1.5px] border-white/[0.32] bg-white/[0.07] text-white hover:bg-white/[0.14]`;
+
+export const SITE_ICON_BUTTON_CLASS =
+  'inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-site-line bg-white text-site-slate transition-[border-color,background-color,color] duration-200 hover:border-site-blue-400 hover:bg-site-blue-50 hover:text-site-blue-600 [&_svg]:h-[18px] [&_svg]:w-[18px]';
 
 export const MODAL_ACTION_BASE_CLASS =
   'inline-flex h-[46px] cursor-pointer items-center justify-center rounded-full px-[22px] text-sm font-bold transition-[background-color,border-color,color,filter] duration-200 below-640:flex-1 below-640:px-4';

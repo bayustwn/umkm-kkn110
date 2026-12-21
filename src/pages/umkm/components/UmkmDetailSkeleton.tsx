@@ -53,10 +53,13 @@ export default function UmkmDetailSkeleton() {
               <div className="flex flex-col gap-2.5 px-[18px] pt-4 pb-[18px] below-640:px-3 below-640:pt-3 below-640:pb-3">
                 <Skeleton className="h-4 w-[78%]" />
                 <Skeleton className="h-3 w-full" />
-                <div className="mt-2 flex items-center justify-between">
-                  <Skeleton className="h-[18px] w-[82px]" />
+                <div className="mt-2 flex items-end justify-between gap-3 below-640:flex-col below-640:items-stretch below-640:gap-2">
+                  <div className="flex flex-col gap-1">
+                    <Skeleton className="h-2.5 w-10" />
+                    <Skeleton className="h-[18px] w-[82px]" />
+                  </div>
                   <Skeleton
-                    className="h-[34px] w-[54px] below-640:h-[30px]"
+                    className="h-11 w-[116px] shrink-0 below-640:w-full"
                     rounded="rounded-full"
                   />
                 </div>

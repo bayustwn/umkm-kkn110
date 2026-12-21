@@ -166,7 +166,7 @@ export default function UmkmPage() {
                 onOpenFilter={() => setShowFilterModal(true)}
                 badgeCount={selectedCategories.length}
                 badgeLabel={`${selectedCategories.length} kategori dipilih`}
-                filterButtonClassName="hidden px-[18px] below-900:inline-flex"
+                filterButtonClassName="hidden below-900:inline-flex"
               />
 
               {selectedCategories.length > 0 && (

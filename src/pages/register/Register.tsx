@@ -22,7 +22,10 @@ import PageHero from '@/components/site/PageHero';
 import ResponsiveImage from '@/components/site/ResponsiveImage';
 import SiteContainer from '@/components/site/SiteContainer';
 import SiteLayout from '@/components/site/SiteLayout';
-import { SITE_FOCUS_RING_CLASS as FOCUS_RING_CLASS } from '@/components/site/styles';
+import {
+  SITE_FOCUS_RING_CLASS as FOCUS_RING_CLASS,
+  SITE_MARK_CLASS,
+} from '@/components/site/styles';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import ImageUpload from '@/components/ui/ImageUpload';
 import PhoneInput from '@/components/ui/PhoneInput';
@@ -534,10 +537,8 @@ export default function Register() {
               <Eyebrow>Pendaftaran UMKM</Eyebrow>
               <h1 className="mt-3.5 max-w-[640px] text-[clamp(34px,4vw,48px)] leading-[1.1] font-extrabold tracking-[-0.03em] text-site-navy">
                 Daftarkan{' '}
-                <span className="px-0.5 whitespace-nowrap bg-[linear-gradient(180deg,transparent_70%,--alpha(var(--color-site-gold)/38%)_70%,--alpha(var(--color-site-gold)/38%)_92%,transparent_92%)] text-site-blue-500">
-                  UMKM Anda
-                </span>{' '}
-                di Manukan Wetan
+                <span className={`${SITE_MARK_CLASS} whitespace-nowrap`}>UMKM Anda</span> di
+                Manukan Wetan
               </h1>
               <p className="mt-4 max-w-[540px] text-[15.5px] leading-[1.72] text-site-slate below-560:text-[14.5px]">
                 Lengkapi profil usaha, titik lokasi, dan produk unggulan Anda. Pendaftaran gratis

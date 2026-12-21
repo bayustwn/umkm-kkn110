@@ -1,24 +1,23 @@
-import { Plus, ShoppingCart } from 'lucide-react';
 import type { UmkmProduct } from '@/types';
 import { StoreIcon } from '@/components/icons';
 import ResponsiveImage from '@/components/site/ResponsiveImage';
 import { formatRupiah } from '@/utils/formatRupiah';
 import { revealDelay } from '@/utils/reveal';
-
-const ADD_BUTTON_CLASS =
-  'ml-auto inline-flex h-[38px] shrink-0 cursor-pointer items-center justify-center gap-[5px] rounded-full border-0 bg-site-blue-500 px-4 text-[12.5px] leading-none font-bold whitespace-nowrap text-white transition-[filter,transform] duration-200 hover:brightness-[0.92] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 below-640:h-8 below-640:gap-1 below-640:px-[11px] below-640:text-[11.5px] below-420:h-[30px] below-420:px-2.5 [&_svg]:h-[13px] [&_svg]:w-[13px] [&_svg]:shrink-0 below-640:[&_svg]:h-3 below-640:[&_svg]:w-3';
+import UmkmQuantityStepper from '../cart/UmkmQuantityStepper';
 
 interface UmkmProductCardProps {
   product: UmkmProduct;
   cartQuantity: number;
-  onAdd: (product: UmkmProduct) => void;
+  onIncrement: (product: UmkmProduct) => void;
+  onDecrement: (product: UmkmProduct) => void;
   delayMs: number;
 }
 
 export default function UmkmProductCard({
   product,
   cartQuantity,
-  onAdd,
+  onIncrement,
+  onDecrement,
   delayMs,
 }: UmkmProductCardProps) {
   const description = product.description?.trim();
@@ -46,16 +45,6 @@ export default function UmkmProductCard({
             <StoreIcon />
           </span>
         )}
-        {cartQuantity > 0 && (
-          <span
-            className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-site-navy/90 px-2.5 py-1 text-[11px] leading-none font-extrabold text-white shadow-sm"
-            title={`${cartQuantity} di keranjang`}
-          >
-            <ShoppingCart size={12} strokeWidth={2.6} aria-hidden="true" />
-            <span className="sr-only">Di keranjang:</span>
-            {cartQuantity}
-          </span>
-        )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col px-[18px] pt-4 pb-[18px] below-640:px-3 below-640:pt-3 below-640:pb-3.5">
@@ -68,8 +57,8 @@ export default function UmkmProductCard({
           </p>
         )}
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2.5 pt-3.5 below-640:gap-1.5 below-640:pt-3">
-          <div>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2.5 pt-3.5 below-640:flex-col below-640:items-stretch below-640:gap-2 below-640:pt-3">
+          <div className="min-w-0">
             <div className="text-[11.5px] font-semibold text-site-muted below-640:text-[10.5px]">
               Harga
             </div>
@@ -77,15 +66,13 @@ export default function UmkmProductCard({
               {formatRupiah(product.price)}
             </div>
           </div>
-          <button
-            type="button"
-            className={ADD_BUTTON_CLASS}
-            onClick={() => onAdd(product)}
-            aria-label={`Tambah ${product.name} ke keranjang`}
-          >
-            <Plus size={13} strokeWidth={2.8} aria-hidden="true" />
-            Tambah
-          </button>
+          <UmkmQuantityStepper
+            itemName={product.name}
+            quantity={cartQuantity}
+            onDecrement={() => onDecrement(product)}
+            onIncrement={() => onIncrement(product)}
+            className="w-[116px] shrink-0 below-640:w-full"
+          />
         </div>
       </div>
     </article>

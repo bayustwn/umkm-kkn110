@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { ShoppingCart } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/icons';
+import { SITE_BUTTON_PRIMARY_CLASS } from '@/components/site/styles';
 import { formatRupiah } from '@/utils/formatRupiah';
 
 interface UmkmCartBarProps {
@@ -18,39 +19,36 @@ export default function UmkmCartBar({
 }: UmkmCartBarProps) {
   if (typeof document === 'undefined') return null;
 
-  const badgeLabel = totalItems > 99 ? '99+' : String(totalItems);
-
   return createPortal(
     <div className="site-cart-layer pointer-events-none fixed inset-x-0 bottom-0 z-[45] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] font-site antialiased sm:px-5 sm:pb-5">
-      <div className="pointer-events-auto mx-auto flex max-w-[680px] items-center gap-2.5 rounded-2xl border border-white/10 bg-site-navy p-2.5 text-white shadow-[0_20px_50px_-15px_--alpha(var(--color-site-navy)/70%)] motion-safe:animate-site-panel-in sm:gap-3 sm:rounded-[22px] sm:p-3">
+      <div className="pointer-events-auto mx-auto flex max-w-[640px] items-center gap-2 rounded-[26px] border border-site-line-strong bg-white p-2 text-site-ink shadow-[0_20px_50px_-22px_--alpha(var(--color-site-navy)/45%)] motion-safe:animate-site-panel-in sm:gap-2.5 sm:rounded-full sm:p-2.5">
         <button
           type="button"
           onClick={onOpenCart}
           aria-label={`Buka keranjang, ${totalItems} item`}
-          className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/15 active:scale-[0.97]"
+          className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full py-1 pr-2 pl-1 text-left transition-colors hover:bg-site-blue-50/70"
         >
-          <ShoppingCart size={19} strokeWidth={2.3} aria-hidden="true" />
-          <span className="absolute -top-1.5 -right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-site-gold px-1 text-[11px] leading-none font-extrabold text-site-navy shadow-sm">
-            {badgeLabel}
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-site-blue-50 text-site-blue-500 transition-colors group-hover:bg-site-blue-100">
+            <ShoppingCart size={19} strokeWidth={2.3} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] leading-[1.4] font-bold tracking-[0.1em] text-site-muted uppercase">
+              {totalItems} item
+            </span>
+            <span className="mt-0.5 block truncate text-base leading-tight font-extrabold tracking-[-0.01em] tabular-nums text-site-navy">
+              {formatRupiah(totalPrice)}
+            </span>
           </span>
         </button>
-
-        <div className="min-w-0 flex-1">
-          <div className="text-[10.5px] leading-tight font-semibold tracking-[0.12em] text-white/55 uppercase">
-            {totalItems} item
-          </div>
-          <div className="mt-0.5 truncate text-[15px] leading-tight font-extrabold tracking-[-0.01em] sm:text-base">
-            {formatRupiah(totalPrice)}
-          </div>
-        </div>
 
         <a
           href={checkoutUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-site-blue-500 px-4 text-[13px] font-bold text-white transition hover:bg-site-blue-600 active:scale-[0.98] sm:px-5"
+          aria-label="Beli via WhatsApp"
+          className={`${SITE_BUTTON_PRIMARY_CLASS} h-11 shrink-0 px-5`}
         >
-          <WhatsAppIcon className="h-4 w-4" />
+          <WhatsAppIcon />
           Beli
         </a>
       </div>

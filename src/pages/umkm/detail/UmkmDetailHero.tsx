@@ -4,11 +4,10 @@ import BackLink from '@/components/site/BackLink';
 import PageHero from '@/components/site/PageHero';
 import ResponsiveImage from '@/components/site/ResponsiveImage';
 import SiteContainer from '@/components/site/SiteContainer';
-import { SITE_CHIP_SOFT_CLASS } from '@/components/site/styles';
+import { SITE_BUTTON_SUCCESS_CLASS, SITE_CHIP_SOFT_CLASS } from '@/components/site/styles';
 import { revealDelay } from '@/utils/reveal';
 
-const CONTACT_BUTTON_CLASS =
-  'inline-flex h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 bg-site-green px-6 text-[14.5px] leading-none font-bold whitespace-nowrap text-white transition-[filter,transform] duration-200 hover:brightness-[0.93] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:shrink-0 below-640:h-[50px] below-640:w-full';
+const CONTACT_BUTTON_CLASS = `${SITE_BUTTON_SUCCESS_CLASS} h-[52px] px-6 below-640:h-[50px] below-640:w-full`;
 
 const META_ITEM_CLASS =
   'flex items-start gap-[9px] text-sm leading-[1.5] font-semibold text-site-ink [&_svg]:mt-0.5 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:shrink-0 [&_svg]:text-site-blue-500 [&_span]:min-w-0 [&_span]:[overflow-wrap:anywhere]';

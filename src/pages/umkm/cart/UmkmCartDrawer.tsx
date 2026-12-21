@@ -1,11 +1,16 @@
-import { useRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type AnimationEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Minus, Plus, ShoppingCart, Trash2, X } from 'lucide-react';
+import { ShoppingCart, Trash2, X } from 'lucide-react';
 import { StoreIcon, WhatsAppIcon } from '@/components/icons';
 import ResponsiveImage from '@/components/site/ResponsiveImage';
+import { SITE_BUTTON_PRIMARY_CLASS, SITE_ICON_BUTTON_CLASS } from '@/components/site/styles';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { formatRupiah } from '@/utils/formatRupiah';
-import { MAX_CART_QUANTITY, type UmkmCartItem } from '@/utils/umkmCart';
+import { prefersReducedMotion } from '@/utils/motion';
+import type { UmkmCartItem } from '@/utils/umkmCart';
+import UmkmQuantityStepper from './UmkmQuantityStepper';
+
+const CLOSE_FALLBACK_MS = 320;
 
 interface UmkmCartDrawerProps {
   umkmName: string;
@@ -34,12 +39,34 @@ export default function UmkmCartDrawer({
 }: UmkmCartDrawerProps) {
   const panelRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const [isClosing, setIsClosing] = useState(false);
+
+  const requestClose = useCallback(() => {
+    if (isClosing) return;
+    if (prefersReducedMotion()) {
+      onClose();
+      return;
+    }
+    setIsClosing(true);
+  }, [isClosing, onClose]);
+
+  useEffect(() => {
+    if (!isClosing) return;
+    const timer = window.setTimeout(onClose, CLOSE_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [isClosing, onClose]);
 
   useFocusTrap(panelRef, {
     active: true,
-    onEscape: onClose,
+    onEscape: requestClose,
     initialFocusRef: closeButtonRef,
   });
+
+  const handlePanelAnimationEnd = (event: AnimationEvent<HTMLElement>) => {
+    if (isClosing && event.target === event.currentTarget) {
+      onClose();
+    }
+  };
 
   if (typeof document === 'undefined') return null;
 
@@ -51,17 +78,24 @@ export default function UmkmCartDrawer({
       aria-labelledby="umkm-cart-title"
     >
       <div
-        className="absolute inset-0 bg-site-navy/45 backdrop-blur-[2px] motion-safe:animate-cart-fade-in"
-        onClick={onClose}
+        className={`absolute inset-0 bg-site-navy/45 backdrop-blur-[2px] ${
+          isClosing ? 'motion-safe:animate-cart-fade-out' : 'motion-safe:animate-cart-fade-in'
+        }`}
+        onClick={requestClose}
         aria-hidden="true"
       />
 
       <aside
         ref={panelRef}
-        className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-[-24px_0_70px_-24px_--alpha(var(--color-site-navy)/45%)] motion-safe:animate-cart-slide-in sm:rounded-l-[28px]"
+        onAnimationEnd={handlePanelAnimationEnd}
+        className={`relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-[-24px_0_70px_-24px_--alpha(var(--color-site-navy)/45%)] sm:rounded-l-[28px] ${
+          isClosing
+            ? 'pointer-events-none motion-safe:animate-cart-slide-out'
+            : 'motion-safe:animate-cart-slide-in'
+        }`}
       >
         <header className="flex items-center gap-3 border-b border-site-line px-5 py-4">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-site-blue-50 text-site-blue-500">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-site-blue-50 text-site-blue-500">
             <ShoppingCart size={19} strokeWidth={2.3} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
@@ -76,9 +110,9 @@ export default function UmkmCartDrawer({
           <button
             ref={closeButtonRef}
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Tutup keranjang"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-site-line bg-white text-site-slate transition hover:border-site-blue-400 hover:bg-site-blue-50 hover:text-site-navy"
+            className={SITE_ICON_BUTTON_CLASS}
           >
             <X size={18} strokeWidth={2.4} aria-hidden="true" />
           </button>
@@ -86,19 +120,19 @@ export default function UmkmCartDrawer({
 
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-            <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-site-blue-50 text-site-blue-400">
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-site-blue-50 text-site-blue-400">
               <ShoppingCart size={28} strokeWidth={1.8} aria-hidden="true" />
             </span>
             <h3 className="mt-4 text-base font-extrabold text-site-navy">
               Keranjang masih kosong
             </h3>
             <p className="mt-1.5 max-w-[260px] text-[13px] leading-relaxed text-site-slate">
-              Tambahkan produk dari {umkmName} untuk mulai memesan.
+              Pilih produk dari {umkmName} untuk mulai memesan.
             </p>
             <button
               type="button"
               onClick={onBrowseProducts}
-              className="mt-5 inline-flex h-10 items-center justify-center rounded-full bg-site-blue-500 px-5 text-[13px] font-bold text-white transition hover:bg-site-blue-600 active:scale-[0.98]"
+              className={`${SITE_BUTTON_PRIMARY_CLASS} mt-5 h-11 px-5`}
             >
               Lihat Produk
             </button>
@@ -115,7 +149,7 @@ export default function UmkmCartDrawer({
               {items.map((item) => (
                 <li
                   key={item.productId}
-                  className="flex gap-3 rounded-2xl border border-site-line bg-site-blue-50/40 p-3"
+                  className="flex gap-3 rounded-2xl border border-site-line bg-site-blue-25 p-3"
                 >
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-site-line bg-site-blue-50">
                     {item.image ? (
@@ -144,7 +178,7 @@ export default function UmkmCartDrawer({
                         type="button"
                         onClick={() => onRemove(item.productId)}
                         aria-label={`Hapus ${item.name} dari keranjang`}
-                        className="-mt-1 -mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-site-muted transition hover:bg-site-red-soft hover:text-site-red"
+                        className="-mt-1 -mr-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-site-muted transition hover:bg-site-red-soft hover:text-site-red"
                       >
                         <Trash2 size={15} strokeWidth={2.2} aria-hidden="true" />
                       </button>
@@ -155,34 +189,15 @@ export default function UmkmCartDrawer({
                     </p>
 
                     <div className="mt-2.5 flex items-center justify-between gap-2">
-                      <div className="inline-flex h-8 items-center rounded-full border border-site-line bg-white">
-                        <button
-                          type="button"
-                          onClick={() => onDecrement(item.productId)}
-                          disabled={item.quantity <= 1}
-                          aria-label={`Kurangi jumlah ${item.name}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-site-navy transition hover:bg-site-blue-50 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
-                        >
-                          <Minus size={13} strokeWidth={2.6} aria-hidden="true" />
-                        </button>
-                        <span
-                          className="min-w-6 text-center text-[13px] font-extrabold text-site-navy"
-                          aria-live="polite"
-                        >
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onIncrement(item.productId)}
-                          disabled={item.quantity >= MAX_CART_QUANTITY}
-                          aria-label={`Tambah jumlah ${item.name}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-site-navy transition hover:bg-site-blue-50 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
-                        >
-                          <Plus size={13} strokeWidth={2.6} aria-hidden="true" />
-                        </button>
-                      </div>
+                      <UmkmQuantityStepper
+                        itemName={item.name}
+                        quantity={item.quantity}
+                        onDecrement={() => onDecrement(item.productId)}
+                        onIncrement={() => onIncrement(item.productId)}
+                        min={1}
+                      />
 
-                      <div className="text-sm font-extrabold tracking-[-0.01em] text-site-blue-600">
+                      <div className="text-sm font-extrabold tracking-[-0.01em] tabular-nums text-site-blue-600">
                         {formatRupiah(item.price * item.quantity)}
                       </div>
                     </div>
@@ -199,7 +214,7 @@ export default function UmkmCartDrawer({
                     {totalItems} item
                   </div>
                 </div>
-                <div className="text-right text-xl font-extrabold tracking-[-0.02em] text-site-blue-600">
+                <div className="text-right text-xl font-extrabold tracking-[-0.02em] tabular-nums text-site-blue-600">
                   {formatRupiah(totalPrice)}
                 </div>
               </div>
@@ -208,13 +223,13 @@ export default function UmkmCartDrawer({
                 href={checkoutUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3.5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-site-blue-500 px-4 text-sm font-bold text-white transition hover:bg-site-blue-600 active:scale-[0.99]"
+                className={`${SITE_BUTTON_PRIMARY_CLASS} mt-3.5 h-12 w-full px-5`}
               >
-                <WhatsAppIcon className="h-[18px] w-[18px]" />
+                <WhatsAppIcon />
                 Beli via WhatsApp
               </a>
               <p className="mt-2.5 text-center text-[11.5px] leading-relaxed text-site-muted">
-                Pesanan diteruskan ke WhatsApp {umkmName}.
+                Pesanan akan dikirim lewat WhatsApp {umkmName}.
               </p>
             </footer>
           </>

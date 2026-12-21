@@ -2,6 +2,7 @@ import type { News } from '@/types';
 import NewsRowCard from '@/components/site/NewsRowCard';
 import NewsSpotlightCard from '@/components/site/NewsSpotlightCard';
 import SectionHeader from '@/components/site/SectionHeader';
+import { SITE_CONTAINER_CLASS } from '@/components/site/styles';
 import NewsSkeleton from './NewsSkeleton';
 
 interface NewsSectionProps {
@@ -15,7 +16,7 @@ export default function NewsSection({ newsItems, isLoading }: NewsSectionProps) 
 
   return (
     <section className="pt-11 pb-3 below-640:pt-9 below-640:pb-2" aria-labelledby="hp-news-heading">
-      <div className="mx-auto w-[min(1200px,calc(100%-48px))] below-640:w-[calc(100%-40px)]">
+      <div className={SITE_CONTAINER_CLASS}>
         <SectionHeader
           eyebrow="Berita & Kegiatan"
           title="Kabar terbaru dari Manukan Wetan"

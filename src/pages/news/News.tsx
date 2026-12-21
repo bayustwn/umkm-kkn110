@@ -165,7 +165,7 @@ export default function NewsPage() {
                 filterLabel={filterActive ? 'Ubah Tanggal' : 'Filter Tanggal'}
                 filterIcon={<CalendarIcon />}
                 onOpenFilter={() => setShowDateModal(true)}
-                filterButtonClassName="inline-flex px-[22px]"
+                filterButtonClassName="inline-flex"
               />
 
               {filterActive && (

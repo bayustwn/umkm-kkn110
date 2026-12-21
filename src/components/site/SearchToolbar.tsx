@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CloseIcon, SearchIcon } from '@/components/icons';
+import { SITE_BUTTON_PRIMARY_BASE_CLASS } from './styles';
 
 interface SearchToolbarProps {
   search: string;
@@ -14,8 +15,7 @@ interface SearchToolbarProps {
   filterButtonClassName?: string;
 }
 
-const FILTER_BUTTON_BASE_CLASS =
-  'h-[50px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-site-blue-500 text-sm leading-none font-bold whitespace-nowrap text-white transition-[filter,transform] duration-200 hover:brightness-[0.92] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:shrink-0 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 below-640:h-[46px] below-640:w-full below-640:rounded-[14px]';
+const FILTER_BUTTON_BASE_CLASS = `${SITE_BUTTON_PRIMARY_BASE_CLASS} h-[50px] shrink-0 px-[22px] below-640:h-[46px] below-640:w-full`;
 
 export default function SearchToolbar({
   search,
@@ -27,7 +27,7 @@ export default function SearchToolbar({
   onOpenFilter,
   badgeCount = 0,
   badgeLabel,
-  filterButtonClassName = 'inline-flex px-[22px]',
+  filterButtonClassName = 'inline-flex',
 }: SearchToolbarProps) {
   return (
     <form

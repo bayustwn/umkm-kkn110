@@ -3,6 +3,7 @@ import { ArrowRightIcon } from '@/components/icons';
 import {
   SITE_BUTTON_GHOST_LIGHT_CLASS,
   SITE_BUTTON_WHITE_CLASS,
+  SITE_CONTAINER_CLASS,
 } from '@/components/site/styles';
 
 const CTA_PANEL_CLASS =
@@ -19,7 +20,7 @@ export default function CtaSection() {
 
   return (
     <section className="pt-[66px] pb-5 below-640:pt-12 below-640:pb-3">
-      <div className="mx-auto w-[min(1200px,calc(100%-48px))] below-640:w-[calc(100%-40px)]">
+      <div className={SITE_CONTAINER_CLASS}>
         <div className={CTA_PANEL_CLASS} data-reveal>
           <div className={CTA_COPY_CLASS}>
             <div className="text-xs font-extrabold tracking-[0.16em] text-site-blue-300 uppercase">

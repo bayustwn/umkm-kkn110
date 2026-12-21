@@ -182,10 +182,7 @@ export function buildCartCheckoutMessage(
   items: UmkmCartItem[],
   totalPrice: number,
 ): string {
-  const lines = items.map(
-    (item, index) =>
-      `${index + 1}. ${item.name} x${item.quantity} — ${formatRupiah(item.price * item.quantity)}`,
-  );
+  const lines = items.map((item, index) => `${index + 1}. ${item.name} ${item.quantity}x`);
 
   return [
     `Halo, saya ingin memesan produk dari ${umkmName}:`,

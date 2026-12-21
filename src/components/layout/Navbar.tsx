@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRightIcon, CloseIcon, MenuIcon } from '@/components/icons';
-import { SITE_CONTAINER_CLASS } from '@/components/site/styles';
+import { SITE_BUTTON_PRIMARY_CLASS, SITE_CONTAINER_CLASS } from '@/components/site/styles';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 const NAV_LINKS = [
@@ -56,8 +56,7 @@ export default function Navbar({ theme = 'light', animated = false }: NavbarProp
           : 'text-site-slate-strong after:hidden hover:text-site-blue-500'
     }`;
 
-  const navCtaClass =
-    'inline-flex h-11 items-center justify-center gap-2.5 rounded-full bg-site-blue-500 px-5 text-sm leading-none font-bold whitespace-nowrap text-white transition-[filter,transform] duration-200 [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:shrink-0 motion-safe:hover:-translate-y-0.5 motion-safe:hover:brightness-[0.92] motion-safe:active:translate-y-0';
+  const navCtaClass = `${SITE_BUTTON_PRIMARY_CLASS} px-5`;
 
   const mobileItemMotionClass =
     'motion-safe:transition-[opacity,transform] motion-safe:duration-[350ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
@@ -102,7 +101,7 @@ export default function Navbar({ theme = 'light', animated = false }: NavbarProp
                 </Link>
               );
             })}
-            <Link to="/register" className={navCtaClass}>
+            <Link to="/register" className={`${navCtaClass} h-11`}>
               Registrasi UMKM
               <ArrowRightIcon />
             </Link>

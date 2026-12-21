@@ -125,13 +125,14 @@ export default function useUmkmCart(umkmId: string | undefined, products: UmkmPr
   const decrement = useCallback(
     (productId: string) => {
       updateItems((prev) => {
-        let changed = false;
-        const next = prev.map((item) => {
-          if (item.productId !== productId || item.quantity <= 1) return item;
-          changed = true;
-          return { ...item, quantity: item.quantity - 1 };
-        });
-        return changed ? next : prev;
+        const existing = prev.find((item) => item.productId === productId);
+        if (!existing) return prev;
+        if (existing.quantity <= 1) {
+          return prev.filter((item) => item.productId !== productId);
+        }
+        return prev.map((item) =>
+          item.productId === productId ? { ...item, quantity: item.quantity - 1 } : item,
+        );
       });
     },
     [updateItems],

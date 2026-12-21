@@ -180,6 +180,24 @@
   }
 }
 
+@keyframes cart-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes cart-slide-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* ===== Home hero entrance ===== */
 @keyframes hp-rise {
   from {
@@ -335,7 +353,9 @@
   --animate-site-pulse: site-pulse 1.6s ease-in-out infinite;
   --animate-site-dot-bounce: site-dot-bounce 1.1s ease-in-out infinite;
   --animate-cart-fade-in: cart-fade-in 0.2s ease both;
-  --animate-cart-slide-in: cart-slide-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-cart-fade-out: cart-fade-out 0.18s ease both;
+  --animate-cart-slide-in: cart-slide-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-cart-slide-out: cart-slide-out 0.22s cubic-bezier(0.4, 0, 1, 1) both;
 
   --animate-hp-rise: hp-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-hp-fade-down: hp-fade-down 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
