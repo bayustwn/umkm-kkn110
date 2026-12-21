@@ -6,7 +6,7 @@ import { useUmkmById } from '@/hooks/useUmkm';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { WA_ADMIN_NUMBER } from '@/constants';
 import { formatRupiah } from '@/utils/formatRupiah';
-import { normalizePhoneNumber } from '@/utils/phone';
+import { buildWhatsAppUrl, normalizePhoneNumber } from '@/utils/phone';
 import {
   ArrowLeftIcon,
   ArrowUpRightIcon,
@@ -21,10 +21,6 @@ import UmkmState from '../components/UmkmState';
 import { umkmRevealDelay } from '../utils';
 import type { Umkm, UmkmProduct } from '@/types';
 import '../umkm.css';
-
-function buildWhatsAppUrl(number: string, message: string): string {
-  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
-}
 
 interface ProductCardProps {
   product: UmkmProduct;

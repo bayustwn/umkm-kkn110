@@ -8,8 +8,69 @@
   }
 }
 
-@theme{
-    --color-primary: #3674B5;
+@theme {
+  --color-primary: #3674B5;
+  --color-site-blue-700: #1e4e8c;
+  --color-site-blue-600: #2b63a3;
+  --color-site-blue-500: #3674b5;
+  --color-site-blue-400: #5b96d6;
+  --color-site-blue-100: #e8f1fb;
+  --color-site-blue-50: #f4f8fd;
+  --color-site-navy: #0b2545;
+  --color-site-ink: #16324f;
+  --color-site-slate: #5a6f86;
+  --color-site-muted: #8a9bae;
+  --color-site-line: #e1eaf5;
+  --color-site-gold: #f4b740;
+  --color-site-green: #17a05e;
+  --color-site-red: #b4453b;
+
+  --animate-rg-reveal-up: rg-reveal-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-rg-panel-in: rg-panel-in 0.35s ease both;
+  --animate-rg-fade-in: rg-fade-in 0.2s ease both;
+  --animate-rg-modal-in: rg-modal-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes rg-reveal-up {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes rg-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes rg-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes rg-modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
 }
 
 .login{

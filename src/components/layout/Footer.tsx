@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useUserInfo } from '@/hooks/useAuth';
-import { normalizePhoneNumber } from '@/utils/phone';
+import { buildWhatsAppUrl, normalizePhoneNumber } from '@/utils/phone';
 import {
   InstagramIcon,
   MailIcon,
@@ -43,7 +43,7 @@ export default function Footer({ reveal = false }: FooterProps) {
   const instagram = userInfo?.instagram ? normalizeInstagramHandle(userInfo.instagram) : '';
   const phoneDigits = phone.replace(/[^\d+]/g, '');
   const waNumber = normalizePhoneNumber(phone);
-  const waHref = waNumber ? `https://wa.me/${waNumber}` : null;
+  const waHref = waNumber ? buildWhatsAppUrl(waNumber) : null;
   const mailHref = email ? `mailto:${email}` : null;
   const instagramHref = instagram
     ? `https://instagram.com/${encodeURIComponent(instagram)}`
