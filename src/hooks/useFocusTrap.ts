@@ -60,16 +60,16 @@ export function useFocusTrap<T extends HTMLElement>(
     const focusInitial = () => {
       const explicit = initialFocusRefRef.current?.current;
       if (explicit && !explicit.hasAttribute('disabled')) {
-        explicit.focus();
+        explicit.focus({ preventScroll: true });
         return;
       }
       const first = getFocusableElements(container)[0];
       if (first) {
-        first.focus();
+        first.focus({ preventScroll: true });
         return;
       }
       if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1');
-      container.focus();
+      container.focus({ preventScroll: true });
     };
 
     focusInitial();

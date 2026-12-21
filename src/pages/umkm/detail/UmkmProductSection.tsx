@@ -3,7 +3,6 @@ import { StoreIcon, WhatsAppIcon } from '@/components/icons';
 import SectionHeader from '@/components/site/SectionHeader';
 import StateCard from '@/components/site/StateCard';
 import { STATE_ACTION_WA_CLASS } from '@/components/site/styles';
-import UmkmCartTrigger from '../cart/UmkmCartTrigger';
 import UmkmProductCard from './UmkmProductCard';
 
 interface UmkmProductSectionProps {
@@ -11,10 +10,8 @@ interface UmkmProductSectionProps {
   products: UmkmProduct[];
   contactUrl: string;
   cartQuantities: Map<string, number>;
-  totalItems: number;
   onIncrement: (product: UmkmProduct) => void;
   onDecrement: (product: UmkmProduct) => void;
-  onOpenCart: () => void;
 }
 
 export default function UmkmProductSection({
@@ -22,10 +19,8 @@ export default function UmkmProductSection({
   products,
   contactUrl,
   cartQuantities,
-  totalItems,
   onIncrement,
   onDecrement,
-  onOpenCart,
 }: UmkmProductSectionProps) {
   return (
     <section className="mt-11 below-640:mt-[34px]" aria-labelledby="ukd-products-heading">
@@ -39,7 +34,6 @@ export default function UmkmProductSection({
             : `Belum ada produk yang ditambahkan oleh ${umkmName}.`
         }
         spacing="compact"
-        actions={<UmkmCartTrigger count={totalItems} onClick={onOpenCart} />}
       />
 
       {products.length > 0 ? (

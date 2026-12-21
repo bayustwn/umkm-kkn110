@@ -162,39 +162,42 @@
   }
 }
 
-@keyframes cart-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+/* Cart drawer: mobile bottom sheet, desktop side panel. Enter reverses exit. */
+.site-cart-panel {
+  transform: translateY(100%);
 }
 
-@keyframes cart-slide-in {
-  from {
+.site-cart-panel[data-open='true'] {
+  transform: none;
+}
+
+.site-cart-backdrop {
+  opacity: 0;
+}
+
+.site-cart-backdrop[data-open='true'] {
+  opacity: 1;
+}
+
+@media (min-width: 640px) {
+  .site-cart-panel {
     transform: translateX(100%);
   }
-  to {
-    transform: translateX(0);
-  }
 }
 
-@keyframes cart-fade-out {
-  from {
-    opacity: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .site-cart-panel {
+    transition: transform 0.3s cubic-bezier(0.4, 0, 1, 1);
+    will-change: transform;
   }
-  to {
-    opacity: 0;
-  }
-}
 
-@keyframes cart-slide-out {
-  from {
-    transform: translateX(0);
+  .site-cart-panel[data-open='true'] {
+    transition-timing-function: cubic-bezier(0, 0, 0.6, 1);
   }
-  to {
-    transform: translateX(100%);
+
+  .site-cart-backdrop {
+    transition: opacity 0.24s ease;
+    will-change: opacity;
   }
 }
 
@@ -352,10 +355,6 @@
   --animate-site-sheet-in: site-sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-site-pulse: site-pulse 1.6s ease-in-out infinite;
   --animate-site-dot-bounce: site-dot-bounce 1.1s ease-in-out infinite;
-  --animate-cart-fade-in: cart-fade-in 0.2s ease both;
-  --animate-cart-fade-out: cart-fade-out 0.18s ease both;
-  --animate-cart-slide-in: cart-slide-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-cart-slide-out: cart-slide-out 0.22s cubic-bezier(0.4, 0, 1, 1) both;
 
   --animate-hp-rise: hp-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-hp-fade-down: hp-fade-down 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;

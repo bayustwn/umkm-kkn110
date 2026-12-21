@@ -201,15 +201,11 @@ describe('reconcileCartItems', () => {
 });
 
 describe('buildCartCheckoutMessage', () => {
-  it('lists items as numbered quantities followed by the total', () => {
-    const message = buildCartCheckoutMessage(
-      'Batik Ayu',
-      [
-        { productId: 'p1', name: 'Scrunchie', price: 10000, image: null, quantity: 2 },
-        { productId: 'p2', name: 'Kemeja', price: 19000, image: null, quantity: 1 },
-      ],
-      39000,
-    );
+  it('lists items as numbered quantities without prices', () => {
+    const message = buildCartCheckoutMessage('Batik Ayu', [
+      { productId: 'p1', name: 'Scrunchie', price: 10000, image: null, quantity: 2 },
+      { productId: 'p2', name: 'Kemeja', price: 19000, image: null, quantity: 1 },
+    ]);
     expect(message).toBe(
       [
         'Halo, saya ingin memesan produk dari Batik Ayu:',
@@ -217,11 +213,11 @@ describe('buildCartCheckoutMessage', () => {
         '1. Scrunchie 2x',
         '2. Kemeja 1x',
         '',
-        'Total: Rp 39.000',
-        '',
         'Mohon informasi ketersediaan dan cara pembayarannya. Terima kasih.',
       ].join('\n'),
     );
     expect(message).not.toContain('—');
+    expect(message).not.toContain('Rp');
+    expect(message).not.toContain('Total');
   });
 });

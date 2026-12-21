@@ -1,6 +1,4 @@
-import { formatRupiah } from '@/utils/formatRupiah';
 import type { UmkmProduct } from '@/types';
-
 export const MAX_CART_QUANTITY = 99;
 export const CART_SCHEMA_VERSION = 2;
 
@@ -177,19 +175,13 @@ export function reconcileCartItems(
   return changed ? next : items;
 }
 
-export function buildCartCheckoutMessage(
-  umkmName: string,
-  items: UmkmCartItem[],
-  totalPrice: number,
-): string {
+export function buildCartCheckoutMessage(umkmName: string, items: UmkmCartItem[]): string {
   const lines = items.map((item, index) => `${index + 1}. ${item.name} ${item.quantity}x`);
 
   return [
     `Halo, saya ingin memesan produk dari ${umkmName}:`,
     '',
     ...lines,
-    '',
-    `Total: ${formatRupiah(totalPrice)}`,
     '',
     'Mohon informasi ketersediaan dan cara pembayarannya. Terima kasih.',
   ].join('\n');

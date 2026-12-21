@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type AnimationEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type TransitionEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ShoppingCart, Trash2, X } from 'lucide-react';
 import { StoreIcon, WhatsAppIcon } from '@/components/icons';
@@ -10,7 +10,7 @@ import { prefersReducedMotion } from '@/utils/motion';
 import type { UmkmCartItem } from '@/utils/umkmCart';
 import UmkmQuantityStepper from './UmkmQuantityStepper';
 
-const CLOSE_FALLBACK_MS = 320;
+const CLOSE_FALLBACK_MS = 360;
 
 interface UmkmCartDrawerProps {
   umkmName: string;
@@ -39,22 +39,39 @@ export default function UmkmCartDrawer({
 }: UmkmCartDrawerProps) {
   const panelRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const browseAfterCloseRef = useRef(false);
+  const [isOpen, setIsOpen] = useState(() => prefersReducedMotion());
   const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const frame = window.requestAnimationFrame(() => setIsOpen(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const finishClose = useCallback(() => {
+    onClose();
+    if (browseAfterCloseRef.current) {
+      browseAfterCloseRef.current = false;
+      window.setTimeout(onBrowseProducts, 0);
+    }
+  }, [onClose, onBrowseProducts]);
 
   const requestClose = useCallback(() => {
     if (isClosing) return;
     if (prefersReducedMotion()) {
-      onClose();
+      finishClose();
       return;
     }
     setIsClosing(true);
-  }, [isClosing, onClose]);
+    setIsOpen(false);
+  }, [isClosing, finishClose]);
 
   useEffect(() => {
     if (!isClosing) return;
-    const timer = window.setTimeout(onClose, CLOSE_FALLBACK_MS);
+    const timer = window.setTimeout(finishClose, CLOSE_FALLBACK_MS);
     return () => window.clearTimeout(timer);
-  }, [isClosing, onClose]);
+  }, [isClosing, finishClose]);
 
   useFocusTrap(panelRef, {
     active: true,
@@ -62,39 +79,46 @@ export default function UmkmCartDrawer({
     initialFocusRef: closeButtonRef,
   });
 
-  const handlePanelAnimationEnd = (event: AnimationEvent<HTMLElement>) => {
-    if (isClosing && event.target === event.currentTarget) {
-      onClose();
+  const handlePanelTransitionEnd = (event: TransitionEvent<HTMLElement>) => {
+    if (isClosing && event.target === event.currentTarget && event.propertyName === 'transform') {
+      finishClose();
     }
+  };
+
+  const handleBrowseProducts = () => {
+    browseAfterCloseRef.current = true;
+    requestClose();
   };
 
   if (typeof document === 'undefined') return null;
 
   return createPortal(
     <div
-      className="site-cart-layer fixed inset-0 z-[70] flex justify-end overflow-hidden font-site antialiased"
+      className="site-cart-layer fixed inset-0 z-[70] flex items-end justify-end overflow-clip font-site antialiased sm:items-stretch"
       role="dialog"
       aria-modal="true"
       aria-labelledby="umkm-cart-title"
     >
       <div
-        className={`absolute inset-0 bg-site-navy/45 backdrop-blur-[2px] ${
-          isClosing ? 'motion-safe:animate-cart-fade-out' : 'motion-safe:animate-cart-fade-in'
-        }`}
+        className="site-cart-backdrop absolute inset-0 bg-site-navy/45 backdrop-blur-[2px]"
+        data-open={isOpen ? 'true' : 'false'}
         onClick={requestClose}
         aria-hidden="true"
       />
 
       <aside
         ref={panelRef}
-        onAnimationEnd={handlePanelAnimationEnd}
-        className={`relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-[-24px_0_70px_-24px_--alpha(var(--color-site-navy)/45%)] sm:rounded-l-[28px] ${
-          isClosing
-            ? 'pointer-events-none motion-safe:animate-cart-slide-out'
-            : 'motion-safe:animate-cart-slide-in'
+        onTransitionEnd={handlePanelTransitionEnd}
+        data-open={isOpen ? 'true' : 'false'}
+        className={`site-cart-panel relative z-10 flex max-h-[88vh] w-full max-w-md flex-col rounded-t-[28px] bg-white shadow-[0_-24px_70px_-24px_--alpha(var(--color-site-navy)/45%)] sm:h-full sm:max-h-none sm:rounded-tr-none sm:rounded-l-[28px] sm:shadow-[-24px_0_70px_-24px_--alpha(var(--color-site-navy)/45%)] ${
+          isClosing ? 'pointer-events-none' : ''
         }`}
       >
-        <header className="flex items-center gap-3 border-b border-site-line px-5 py-4">
+        <div
+          className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-site-line-strong sm:hidden"
+          aria-hidden="true"
+        />
+        <header className="flex items-center gap-3 border-b border-site-line px-5 pt-3 pb-4 sm:py-4">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-site-blue-50 text-site-blue-500">
             <ShoppingCart size={19} strokeWidth={2.3} aria-hidden="true" />
           </span>
@@ -131,7 +155,7 @@ export default function UmkmCartDrawer({
             </p>
             <button
               type="button"
-              onClick={onBrowseProducts}
+              onClick={handleBrowseProducts}
               className={`${SITE_BUTTON_PRIMARY_CLASS} mt-5 h-11 px-5`}
             >
               Lihat Produk

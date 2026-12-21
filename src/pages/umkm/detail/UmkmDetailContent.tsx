@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { WA_ADMIN_NUMBER } from '@/constants';
 import useUmkmCart from '@/hooks/useUmkmCart';
@@ -22,7 +22,12 @@ export default function UmkmDetailContent({ umkm }: { umkm: Umkm }) {
   const products = useMemo(() => umkm.product ?? [], [umkm.product]);
   const cart = useUmkmCart(umkm.id, products);
   const [cartOpen, setCartOpen] = useState(false);
-  const closeCart = useCallback(() => setCartOpen(false), []);
+  const [restoreCartFocus, setRestoreCartFocus] = useState(false);
+  const cartBarButtonRef = useRef<HTMLButtonElement>(null);
+  const closeCart = useCallback(() => {
+    setRestoreCartFocus(true);
+    setCartOpen(false);
+  }, []);
   const openCart = useCallback(() => {
     toast.dismiss('umkm-cart-add');
     setCartOpen(true);
@@ -33,9 +38,15 @@ export default function UmkmDetailContent({ umkm }: { umkm: Umkm }) {
     [cart.items],
   );
   const hasCartItems = cart.totalItems > 0;
+
+  useEffect(() => {
+    if (cartOpen || !restoreCartFocus) return;
+    setRestoreCartFocus(false);
+    if (hasCartItems) cartBarButtonRef.current?.focus({ preventScroll: true });
+  }, [cartOpen, hasCartItems, restoreCartFocus]);
   const checkoutUrl = buildWhatsAppUrl(
     waNumber,
-    buildCartCheckoutMessage(umkm.name, cart.items, cart.totalPrice),
+    buildCartCheckoutMessage(umkm.name, cart.items),
   );
 
   const handleIncrementProduct = (product: UmkmProduct) => {
@@ -58,17 +69,12 @@ export default function UmkmDetailContent({ umkm }: { umkm: Umkm }) {
     cart.decrement(product.id);
   };
 
-  const handleBrowseProducts = () => {
-    setCartOpen(false);
-    window.setTimeout(() => {
-      document
-        .getElementById('ukd-products-heading')
-        ?.scrollIntoView({
-          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-          block: 'start',
-        });
-    }, 80);
-  };
+  const handleBrowseProducts = useCallback(() => {
+    document.getElementById('ukd-products-heading')?.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }, []);
 
   return (
     <>
@@ -86,10 +92,8 @@ export default function UmkmDetailContent({ umkm }: { umkm: Umkm }) {
             products={products}
             contactUrl={contactUrl}
             cartQuantities={cartQuantities}
-            totalItems={cart.totalItems}
             onIncrement={handleIncrementProduct}
             onDecrement={handleDecrementProduct}
-            onOpenCart={openCart}
           />
         </SiteContainer>
       </main>
@@ -100,6 +104,7 @@ export default function UmkmDetailContent({ umkm }: { umkm: Umkm }) {
           totalPrice={cart.totalPrice}
           checkoutUrl={checkoutUrl}
           onOpenCart={openCart}
+          openButtonRef={cartBarButtonRef}
         />
       )}
 
