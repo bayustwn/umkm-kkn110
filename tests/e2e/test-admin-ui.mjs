@@ -1,6 +1,14 @@
+import fs from 'node:fs';
 import { launch, assert, section, sleep } from './cdp.mjs';
 
 const SHOTS = '/tmp/opencode/e2e-shots';
+
+const credentialsSource = fs.readFileSync(
+  new URL('../../src/pages/admin/login/credentials.ts', import.meta.url),
+  'utf8',
+);
+const expectedUsername = credentialsSource.match(/username:\s*'([^']+)'/)?.[1];
+const expectedPassword = credentialsSource.match(/password:\s*'([^']+)'/)?.[1];
 
 const PEXELS_IMG =
   'https://images.pexels.com/photos/1/a.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop';
@@ -54,8 +62,18 @@ const CORS_HEADERS = [
   { name: 'Content-Type', value: 'application/json' },
 ];
 
+function makeMockToken() {
+  const payload = Buffer.from(
+    JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }),
+  ).toString('base64url');
+  return `e30.${payload}.sig`;
+}
+
 function apiResponse(url, method) {
   const { pathname } = new URL(url);
+  if (method === 'POST' && pathname === '/user/login') {
+    return { token: makeMockToken(), message: 'Berhasil login' };
+  }
   if (method !== 'GET') return { data: { id: 'mock-id' }, message: 'Berhasil' };
   if (pathname === '/user/info') {
     return { data: { telp: '08123456789', email: 'admin@example.com', instagram: '@umkm' } };
@@ -74,6 +92,7 @@ function apiResponse(url, method) {
 }
 
 async function setupMockApi(page) {
+  page.loginRequests = [];
   await page.send('Fetch.enable', {
     patterns: [
       {
@@ -94,6 +113,13 @@ async function setupMockApi(page) {
         });
         return;
       }
+      if (method === 'POST' && new URL(request.url).pathname === '/user/login') {
+        try {
+          page.loginRequests.push(JSON.parse(request.postData || '{}'));
+        } catch {
+          page.loginRequests.push({});
+        }
+      }
       const payload = apiResponse(request.url, method);
       const body = Buffer.from(JSON.stringify(payload)).toString('base64');
       await page.send('Fetch.fulfillRequest', {
@@ -109,10 +135,7 @@ async function setupMockApi(page) {
 }
 
 async function setAuthCookie(page) {
-  const payload = Buffer.from(
-    JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }),
-  ).toString('base64url');
-  const token = `e30.${payload}.sig`;
+  const token = makeMockToken();
   await page.evaluate(`document.cookie = ${JSON.stringify(`token=${token}; path=/`)}`);
 }
 
@@ -170,21 +193,91 @@ async function main() {
   try {
     await setupMockApi(page);
     await page.navigate('/admin/login');
-    await page.waitFor(`document.querySelector('h1')?.textContent === 'Admin Login'`, {
+    await page.waitFor(`document.querySelector('h1')?.textContent === 'Masuk Admin'`, {
       label: 'login page',
     });
     let info = await page.evaluate(`(() => ({
       h1: document.querySelector('h1')?.textContent,
       labels: [...document.querySelectorAll('label')].map(l => l.textContent.trim()),
       inputs: document.querySelectorAll('input').length,
+      username: document.querySelector('#username')?.value,
+      password: document.querySelector('#password')?.value,
+      passwordType: document.querySelector('#password')?.type,
+      removedCopy: !document.body.textContent.includes('Username dan password sudah terisi') && !document.body.textContent.includes('Panel Admin') && !document.body.textContent.includes('Kembali ke situs'),
+      visualPanel: getComputedStyle(document.querySelector('main > section')).display,
       bgImg: (() => { const img = document.querySelector('img[src="/images/manukan.jpg"]'); return img ? { w: img.getAttribute('width'), h: img.getAttribute('height') } : null; })(),
       overflow: document.documentElement.scrollWidth - window.innerWidth,
+      bodyHeight: document.body.scrollHeight,
     }))()`);
     console.log('  login:', JSON.stringify(info));
-    assert(info.h1 === 'Admin Login' && info.labels.includes('Username') && info.labels.includes('Password'), 'login page menampilkan label form');
+    assert(info.h1 === 'Masuk Admin' && info.labels.includes('Username') && info.labels.includes('Password'), 'login page menampilkan label form');
     assert(info.inputs === 2, 'login page punya 2 input');
-    assert(info.bgImg?.w === '1600' && info.bgImg?.h === '1200', 'background login punya dimensi eksplisit');
-    assert(info.overflow <= 1, 'login page tanpa overflow horizontal');
+    assert(
+      expectedUsername === 'admin' && expectedPassword && info.username === expectedUsername && info.password === expectedPassword,
+      'username dan password admin sudah terisi dari kredensial database',
+    );
+    assert(info.passwordType === 'password' && info.removedCopy, 'password tersamar dan teks bantuan, label Panel Admin, serta footer sudah dihapus');
+    assert(info.visualPanel !== 'none' && info.bgImg?.w === '1600' && info.bgImg?.h === '1200', 'panel visual login dan background berdimensi eksplisit tampil di desktop');
+    assert(info.overflow <= 1 && info.bodyHeight <= 1000, 'login page desktop tanpa overflow');
+
+    assert(await page.evaluate(clickSelectorExpr('button[aria-label="Tampilkan password"]')), 'tampilkan password');
+    assert(await page.evaluate(`document.querySelector('#password')?.type === 'text'`), 'toggle password menampilkan teks');
+    assert(await page.evaluate(clickSelectorExpr('button[aria-label="Sembunyikan password"]')), 'sembunyikan password');
+    assert(await page.evaluate(`document.querySelector('#password')?.type === 'password'`), 'toggle password kembali tersamar');
+
+    // Ubah isi form lalu refresh: nilai kembali terisi kredensial default.
+    assert(await page.evaluate(setInputExpr('#username', 'user-lain')), 'ubah username');
+    assert(await page.evaluate(setInputExpr('#password', 'password-lain')), 'ubah password');
+    assert(
+      await page.evaluate(`document.querySelector('#username').value === 'user-lain' && document.querySelector('#password').value === 'password-lain'`),
+      'form mengikuti perubahan user',
+    );
+    await page.send('Page.reload', { ignoreCache: true });
+    await page.waitFor(`document.querySelector('h1')?.textContent === 'Masuk Admin'`, {
+      label: 'login page reloaded',
+    });
+    assert(
+      await page.evaluate(`document.querySelector('#username').value === ${JSON.stringify(expectedUsername)} && document.querySelector('#password').value === ${JSON.stringify(expectedPassword)}`),
+      'setelah refresh username dan password terisi lagi',
+    );
+
+    // Klik Masuk langsung dengan kredensial yang sudah terisi.
+    assert(await page.evaluate(clickSelectorExpr('button[type="submit"]')), 'klik tombol Masuk');
+    await page.waitFor(`location.pathname === '/admin/dashboard'`, { label: 'login success redirect' });
+    const loginRequest = page.loginRequests.at(-1);
+    assert(
+      loginRequest?.username === expectedUsername && loginRequest?.password === expectedPassword,
+      'login mengirim kredensial default yang sinkron dengan database',
+    );
+    assert(
+      await page.evaluate(`document.cookie.includes('token=')`),
+      'login berhasil menyimpan token dan membuka dashboard',
+    );
+    await page.waitFor(
+      `[...document.querySelectorAll('[role="status"]')].some(el => el.textContent.includes('Berhasil login'))`,
+      { label: 'login success toast' },
+    );
+    assert(
+      await page.evaluate(`[...document.querySelectorAll('[role="status"]')].some(el => el.textContent.includes('Berhasil login'))`),
+      'toast login berhasil tampil',
+    );
+
+    // Logout dari sidebar: toast tampil, token dihapus, dan kembali ke halaman login.
+    await page.waitFor(`!![...document.querySelectorAll('aside button')].find(b => b.textContent.trim() === 'Logout')`, {
+      label: 'logout button',
+    });
+    assert(await page.evaluate(`(() => { const btn = [...document.querySelectorAll('aside button')].find(b => b.textContent.trim() === 'Logout'); btn.click(); return true; })()`), 'buka konfirmasi Logout');
+    await page.waitFor(`!!document.querySelector('[role="dialog"]')`, { label: 'logout modal open' });
+    assert(await page.evaluate(`(() => { const btn = [...document.querySelectorAll('[role="dialog"] button')].find(b => b.textContent.trim() === 'Logout'); btn.click(); return true; })()`), 'konfirmasi Logout');
+    await page.waitFor(`location.pathname === '/admin/login'`, { label: 'logout redirect' });
+    await page.waitFor(
+      `[...document.querySelectorAll('[role="status"]')].some(el => el.textContent.includes('Berhasil logout'))`,
+      { label: 'logout toast' },
+    );
+    assert(
+      await page.evaluate(`[...document.querySelectorAll('[role="status"]')].some(el => el.textContent.includes('Berhasil logout')) && !document.cookie.includes('token=')`),
+      'toast logout tampil dan token dihapus',
+    );
 
     await page.navigate('/admin/dashboard');
     await page.waitFor(`location.pathname === '/admin/login'`, { label: 'redirect to login' });
@@ -508,9 +601,29 @@ async function main() {
   try {
     await setupMockApi(mobile);
     await mobile.navigate('/admin/login');
-    await mobile.waitFor(`document.querySelector('h1')?.textContent === 'Admin Login'`, {
+    await mobile.waitFor(`document.querySelector('h1')?.textContent === 'Masuk Admin'`, {
       label: 'mobile login',
     });
+    const mobileLogin = await mobile.evaluate(`(() => ({
+      username: document.querySelector('#username')?.value,
+      password: document.querySelector('#password')?.value,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      bodyHeight: document.body.scrollHeight,
+      layoutWidth: Math.round(document.querySelector('main').getBoundingClientRect().width),
+      viewportWidth: window.innerWidth,
+    }))()`);
+    console.log('  mobile login:', JSON.stringify(mobileLogin));
+    assert(
+      mobileLogin.username === expectedUsername && mobileLogin.password === expectedPassword,
+      'login mobile terisi kredensial default',
+    );
+    assert(
+      mobileLogin.overflow <= 1 &&
+        mobileLogin.bodyHeight <= 844 &&
+        mobileLogin.layoutWidth === mobileLogin.viewportWidth,
+      'login mobile memenuhi satu layar tanpa overflow',
+    );
+    await mobile.screenshot(`${SHOTS}/admin-login-mobile.png`);
     await setAuthCookie(mobile);
 
     await mobile.navigate('/admin/umkm');

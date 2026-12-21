@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { userApi } from '@/api/userApi';
 import type { UpdateProfileInput } from '@/types';
 import toast from 'react-hot-toast';
@@ -11,6 +12,7 @@ export function useLogin() {
       userApi.login(username, password),
     onSuccess: (data) => {
       saveToken(data.token);
+      toast.success(data.message || 'Berhasil login');
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, 'Login gagal'));
@@ -42,10 +44,12 @@ export function useUpdateProfile() {
 
 export function useLogout() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   return () => {
     userApi.logout();
     queryClient.clear();
-    window.location.replace('/admin/login');
+    toast.success('Berhasil logout');
+    navigate('/admin/login', { replace: true });
   };
 }
