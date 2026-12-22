@@ -12,12 +12,16 @@ export const ADMIN_CARD_CLASS = `${ADMIN_CARD_BASE_CLASS} p-5`;
 
 export const ADMIN_LABEL_CLASS = 'mb-2 block text-sm font-semibold text-site-ink';
 
-export const ADMIN_INPUT_CLASS =
-  'w-full rounded-xl border border-site-line-strong bg-site-surface-soft px-4 py-2.5 text-sm leading-[1.5] text-site-navy transition-[border-color,background-color,box-shadow] duration-200 outline-none placeholder:text-site-muted-light hover:border-site-line-hover focus:border-site-blue-500 focus:bg-white focus:ring-4 focus:ring-site-blue-500/15 disabled:cursor-not-allowed disabled:opacity-60';
+const ADMIN_FIELD_BASE_CLASS =
+  'rounded-xl border border-site-line-strong bg-site-surface-soft px-4 py-2.5 text-sm leading-[1.5] text-site-navy transition-[border-color,background-color,box-shadow] duration-200 outline-none placeholder:text-site-muted-light hover:border-site-line-hover focus:border-site-blue-500 focus:bg-white focus:ring-4 focus:ring-site-blue-500/15 disabled:cursor-not-allowed disabled:opacity-60';
+
+export const ADMIN_INPUT_CLASS = `w-full ${ADMIN_FIELD_BASE_CLASS}`;
 
 export const ADMIN_TEXTAREA_CLASS = `${ADMIN_INPUT_CLASS} min-h-[120px] resize-y`;
 
 export const ADMIN_SELECT_CLASS = `${ADMIN_INPUT_CLASS} cursor-pointer`;
+
+export const ADMIN_SELECT_INLINE_CLASS = `${ADMIN_FIELD_BASE_CLASS} cursor-pointer`;
 
 export const ADMIN_HINT_CLASS = 'mt-2 text-xs leading-relaxed text-site-slate';
 

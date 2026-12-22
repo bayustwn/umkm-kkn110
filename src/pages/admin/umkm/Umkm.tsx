@@ -11,7 +11,7 @@ import {
   ADMIN_ICON_BTN_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_PAGE_CLASS,
-  ADMIN_SELECT_CLASS,
+  ADMIN_SELECT_INLINE_CLASS,
 } from '@/components/admin/styles';
 import { CategorySkeleton, UmkmCardSkeleton } from '@/components/skeletons';
 import ConfirmModal from '@/components/ui/ConfirmModal';
@@ -173,27 +173,29 @@ export default function UmkmAdmin() {
               placeholder="Cari nama atau ID UMKM..."
               ariaLabel="Cari nama atau ID UMKM"
             />
-            <select
-              value={selectedStatus}
-              onChange={(event) =>
-                updateQuery({ status: parseStatus(event.target.value) })
-              }
-              aria-label="Filter status UMKM"
-              className={`${ADMIN_SELECT_CLASS} h-10 w-auto py-0`}
-            >
-              <option value="all">Semua Status</option>
-              <option value="active">Aktif</option>
-              <option value="pending">Pending</option>
-            </select>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/umkm/tambah')}
-              className={ADMIN_ICON_BTN_CLASS}
-              aria-label="Tambah UMKM"
-              title="Tambah UMKM"
-            >
-              <Plus />
-            </button>
+            <div className="flex w-full items-center gap-2 md:w-auto">
+              <select
+                value={selectedStatus}
+                onChange={(event) =>
+                  updateQuery({ status: parseStatus(event.target.value) })
+                }
+                aria-label="Filter status UMKM"
+                className={`${ADMIN_SELECT_INLINE_CLASS} h-10 min-w-0 flex-1 py-0 md:w-40 md:flex-none`}
+              >
+                <option value="all">Semua Status</option>
+                <option value="active">Aktif</option>
+                <option value="pending">Pending</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => navigate('/admin/umkm/tambah')}
+                className={ADMIN_ICON_BTN_CLASS}
+                aria-label="Tambah UMKM"
+                title="Tambah UMKM"
+              >
+                <Plus />
+              </button>
+            </div>
           </>
         }
       />

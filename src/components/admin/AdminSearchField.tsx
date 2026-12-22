@@ -17,7 +17,7 @@ export default function AdminSearchField({
 }: AdminSearchFieldProps) {
   return (
     <div
-      className={`flex h-10 w-full min-w-0 items-center gap-2 rounded-full border border-site-line-strong bg-white px-3.5 text-site-slate transition-[border-color,box-shadow] duration-200 focus-within:border-site-blue-500 focus-within:ring-4 focus-within:ring-site-blue-500/15 md:w-64 ${className}`}
+      className={`flex h-10 w-full min-w-0 items-center gap-2 rounded-full border border-site-line-strong bg-white px-3.5 text-site-slate transition-[border-color,box-shadow] duration-200 focus-within:border-site-blue-500 focus-within:ring-4 focus-within:ring-site-blue-500/15 md:w-56 lg:w-64 ${className}`}
       role="search"
     >
       <SearchIcon className="h-4 w-4 shrink-0 text-site-blue-500" />
