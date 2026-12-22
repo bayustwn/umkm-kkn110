@@ -5,8 +5,10 @@ export const ADMIN_TITLE_CLASS =
 
 export const ADMIN_SUBTITLE_CLASS = 'mt-1.5 text-sm leading-relaxed text-site-slate';
 
-export const ADMIN_CARD_CLASS =
-  'rounded-2xl border border-site-line bg-white p-5 shadow-[0_18px_40px_-34px_--alpha(var(--color-site-navy)/40%)]';
+export const ADMIN_CARD_BASE_CLASS =
+  'rounded-2xl border border-site-line bg-white shadow-[0_18px_40px_-34px_--alpha(var(--color-site-navy)/40%)]';
+
+export const ADMIN_CARD_CLASS = `${ADMIN_CARD_BASE_CLASS} p-5`;
 
 export const ADMIN_LABEL_CLASS = 'mb-2 block text-sm font-semibold text-site-ink';
 

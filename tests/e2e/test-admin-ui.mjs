@@ -293,18 +293,62 @@ async function main() {
     });
     info = await page.evaluate(`(() => ({
       h1: document.querySelector('h1')?.textContent,
-      stats: [...document.querySelectorAll('p.text-2xl')].map(p => p.textContent),
+      subtitle: document.querySelector('h1')?.nextElementSibling?.textContent,
+      stats: [...document.querySelectorAll('dl > div')].map(g => [g.querySelector('dt')?.textContent.trim(), g.querySelector('dd p')?.textContent.trim()]),
       h2s: [...document.querySelectorAll('h2')].map(h => h.textContent.trim()),
       cards: document.querySelectorAll('section').length,
+      rows: document.querySelectorAll('section tbody tr').length,
+      subtitles: [...document.querySelectorAll('section h2 + p')].map(p => p.textContent.trim()),
+      quickLinks: [...document.querySelectorAll('main header a')].map(a => [a.textContent.trim(), a.getAttribute('href')]),
+      viewAll: [...document.querySelectorAll('section > div:first-child a')].map(a => a.getAttribute('href')),
+      rowLinks: [...document.querySelectorAll('section tbody tr a')].map(a => a.getAttribute('href')),
       overflow: document.documentElement.scrollWidth - window.innerWidth,
       menuBtnDisplay: getComputedStyle(document.querySelector('button[aria-controls="admin-sidebar"]')).display,
     }))()`);
     console.log('  dashboard:', JSON.stringify(info));
-    assert(info.stats.join(',') === '8,2,2', 'statistik dashboard sesuai data mock (8 berita, 2 aktif, 2 pending)');
+    assert(
+      info.subtitle === 'Ringkasan berita dan UMKM Kelurahan Manukan Wetan.',
+      'subjudul dashboard tampil',
+    );
+    assert(
+      JSON.stringify(info.stats) ===
+        JSON.stringify([
+          ['Total Berita', '8'],
+          ['UMKM Aktif', '2'],
+          ['UMKM Pending', '2'],
+          ['Total UMKM', '4'],
+        ]),
+      'statistik dashboard sesuai data mock (8 berita, 2 aktif, 2 pending, 4 UMKM)',
+    );
     assert(info.h2s.includes('Ringkasan Berita') && info.h2s.includes('Ringkasan UMKM'), 'ringkasan berita & UMKM tampil');
+    assert(
+      info.subtitles.join('|') === '3 terbaru dari 8 berita|3 terbaru dari 4 UMKM',
+      'subjudul ringkasan menampilkan jumlah terbaru dan total',
+    );
+    assert(
+      JSON.stringify(info.quickLinks) ===
+        JSON.stringify([
+          ['Tambah UMKM', '/admin/umkm/tambah'],
+          ['Tambah Berita', '/admin/berita/tambah'],
+        ]),
+      'tombol aksi cepat dashboard mengarah ke form tambah',
+    );
+    assert(
+      info.viewAll.join(',') === '/admin/berita,/admin/umkm',
+      'tautan Lihat semua mengarah ke daftar berita & UMKM',
+    );
+    assert(info.cards >= 2 && info.rows === 6, 'ringkasan menampilkan 3 berita dan 3 UMKM');
+    assert(
+      info.rowLinks[0] === '/admin/berita/edit/n1' && info.rowLinks[3] === '/admin/umkm/edit/u1',
+      'baris ringkasan mengarah ke halaman edit',
+    );
     assert(info.overflow <= 1, 'dashboard desktop tanpa overflow');
     assert(info.menuBtnDisplay === 'none', 'tombol menu admin tersembunyi di desktop');
     await page.screenshot(`${SHOTS}/admin-dashboard.png`);
+
+    assert(await page.evaluate(`(() => { document.querySelector('section tbody tr')?.click(); return true; })()`), 'klik baris berita pertama');
+    await page.waitFor(`location.pathname === '/admin/berita/edit/n1'`, { label: 'dashboard row navigate' });
+    await page.waitFor(`document.querySelector('h1')?.textContent === 'Edit Berita'`, { label: 'dashboard row edit page' });
 
     section('Admin news list: search, date filter, pagination, modals');
     await page.navigate('/admin/berita');
@@ -625,6 +669,36 @@ async function main() {
     );
     await mobile.screenshot(`${SHOTS}/admin-login-mobile.png`);
     await setAuthCookie(mobile);
+
+    await mobile.navigate('/admin/dashboard');
+    await mobile.waitFor(`document.querySelector('h1')?.textContent === 'Dashboard'`, {
+      label: 'mobile dashboard',
+    });
+    await mobile.waitFor(`document.querySelectorAll('section tbody tr').length === 6`, {
+      label: 'mobile dashboard rows',
+    });
+    await sleep(400);
+    const mobileDashboard = await mobile.evaluate(`(() => {
+      const rows = [...document.querySelectorAll('section tbody tr')];
+      const links = [...document.querySelectorAll('main header a')];
+      const menuBtn = document.querySelector('button[aria-controls="admin-sidebar"]');
+      const sidebar = document.querySelector('#admin-sidebar');
+      return {
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        h1Top: document.querySelector('h1').getBoundingClientRect().top,
+        stats: document.querySelectorAll('dl > div').length,
+        rows: rows.length,
+        quickLinks: links.map(a => ({ text: a.textContent.trim(), h: Math.round(a.getBoundingClientRect().height) })),
+        menuDisplay: getComputedStyle(menuBtn).display,
+        sidebarVisibility: getComputedStyle(sidebar).visibility,
+      };
+    })()`);
+    console.log('  mobile dashboard:', JSON.stringify(mobileDashboard));
+    assert(mobileDashboard.overflow <= 1, 'dashboard mobile tanpa overflow');
+    assert(mobileDashboard.h1Top >= 44 && mobileDashboard.stats === 4 && mobileDashboard.rows === 6, 'statistik & ringkasan dashboard mobile tampil');
+    assert(mobileDashboard.menuDisplay !== 'none' && mobileDashboard.sidebarVisibility === 'hidden', 'tombol menu tampil & sidebar tersembunyi di dashboard mobile');
+    assert(mobileDashboard.quickLinks.length === 2 && mobileDashboard.quickLinks.every((l) => l.h >= 40), 'tombol aksi cepat dashboard mobile tersedia');
+    await mobile.screenshot(`${SHOTS}/admin-dashboard-mobile.png`);
 
     await mobile.navigate('/admin/umkm');
     await mobile.waitFor(`document.querySelector('h1')?.textContent === 'Kelola UMKM'`, {
